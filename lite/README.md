@@ -36,6 +36,14 @@ cd lite
 
 The script uses `python3.12` by default, creates `.venv`, installs `requirements.txt`, and binds to `127.0.0.1:8000`. Set `PYTHON=python3` to select another Python 3.12 executable if needed.
 
+## Research console
+
+The console uses a Palantir-inspired operational layout with graphite surfaces, compact tables, consistent status indicators, and a responsive workspace. Search investigations by either artifact name or job ID, filter by status, and sort by creation date. The history and snapshot cover the latest 50 local records.
+
+Press **Ctrl+K** (or **Cmd+K**) to search views and recent investigations. Use the arrow keys and Enter to navigate, or Escape to close. Investigation URLs such as `#analysis/<job-id>` and `#intelligence/<job-id>` reopen the selected local record. The workbench includes searchable evidence, expandable assembly/VEX records, and JSON/HTML exports.
+
+The frontend has no build step or external asset dependencies: markup is in `frontend/index.html`, design tokens and responsive styles are in `frontend/assets/console.css`, and API/state/rendering logic is in `frontend/assets/console.js`. FastAPI serves only the dedicated asset directory at `/assets`.
+
 ## Controlled demonstration
 
 The known pair is stored locally under `work/annotation-free-invariants-20261021/binaries/` and is excluded from Git with the rest of local `work/`. If those artifacts are present, run:
@@ -89,7 +97,11 @@ or:
 ../../lite/.venv/bin/python -m pytest -q tests
 ```
 
-The controlled-pair acceptance test uploads the real local pair to the app and asserts actual angr/VEX, automatic inference, and symbolic results. The browser test uses an already-installed Microsoft Edge and is skipped if Edge or the local ignored binary artifacts are unavailable. A separate unsupported non-ELF case is rejected at intake with HTTP 422 and creates no analysis job. The existing research suite can be run from the repository root:
+The controlled-pair acceptance test uploads the real local pair to the app and asserts actual angr/VEX, automatic inference, and symbolic results. The browser test uses an already-installed Microsoft Edge and is skipped if Edge or the local ignored binary artifacts are unavailable. A separate unsupported non-ELF case is rejected at intake with HTTP 422 and creates no analysis job.
+
+`test_frontend.py` separately checks frontend navigation, filters, uploads, investigation switching, report retries, downloads, escaping, and mobile layouts against mocked API records. It uses system Chromium/Chrome or Playwright's installed Chromium; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use another compatible executable. These UI fixtures do not establish solver correctness.
+
+The existing research suite can be run from the repository root:
 
 ```powershell
 .\lite\.venv\Scripts\python.exe -m pytest -q

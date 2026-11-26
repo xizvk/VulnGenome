@@ -13,12 +13,18 @@ from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from .config import BACKEND_ROOT, LITE_ROOT, get_settings
 from .elf import ELFValidationError, validate_elf64_amd64_shared_object
-from .services.intelligence import build_explanation
+from .services.intelligence import answer_question, build_explanation
 from .services.reporting import json_report, render_html
 from .store import JobStore
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
 
 
 class WorkerSupervisor:
@@ -93,6 +99,7 @@ def create_app(data_dir: str | Path | None = None, worker_timeout_seconds: int |
     app.state.store = store
     app.state.settings = settings
     app.state.supervisor = supervisor
+    app.mount("/assets", StaticFiles(directory=LITE_ROOT / "frontend" / "assets"), name="assets")
 
     @app.get("/api/v1/health")
     async def health() -> dict[str, Any]:
@@ -190,6 +197,14 @@ def create_app(data_dir: str | Path | None = None, worker_timeout_seconds: int |
             result["intelligence"] = build_explanation(result)
             store.update(job_id, result_json=result)
         return {"job_id": job_id, **result["intelligence"]}
+
+    @app.post("/api/v1/analyses/{job_id}/intelligence/ask")
+    async def ask_intelligence(job_id: str, request: AskRequest) -> dict[str, Any]:
+        job = _require_completed_job(store, job_id)
+        question = request.question.strip()
+        if not question:
+            raise HTTPException(422, "Ask a question about this investigation.")
+        return {"job_id": job_id, **answer_question(job["result"], question)}
 
     @app.get("/api/v1/analyses/{job_id}/report")
     async def get_report(job_id: str, format: str = Query("json", pattern="^(json|html)$")) -> Response:
