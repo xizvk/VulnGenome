@@ -60,22 +60,25 @@ def answer_question(analysis: dict[str, Any], question: str) -> dict[str, Any]:
     source_ids = {item["source_id"] for item in selected}
     evidence_ids = {item["evidence_id"] for item in analysis.get("evidence", [])}
     fallback = _fallback_answer(analysis, selected, question)
+    statuses = _solver_statuses(analysis)
     api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
         return {"provider": "deterministic_local_fallback", "label": "Local evidence-grounded answer",
                 "model": None, "question": question, "retrieval": selected, "answer": fallback,
-                "llm_error": None, "solver_statuses": _solver_statuses(analysis)}
+                "llm_error": None, "solver_statuses": statuses, "confidence": _confidence(fallback, statuses)}
     try:
         proposed = _call_llm_answer(api_key, analysis, selected, question)
         validated = _validate_answer(proposed, source_ids, evidence_ids)
         return {"provider": "hosted_llm", "label": "Hosted model answer; solver record remains authoritative",
                 "model": _configured_model(), "question": question, "retrieval": selected,
-                "answer": validated, "llm_error": None, "solver_statuses": _solver_statuses(analysis)}
+                "answer": validated, "llm_error": None, "solver_statuses": statuses,
+                "confidence": _confidence(validated, statuses)}
     except Exception as exc:
         return {"provider": "deterministic_fallback_after_llm_error",
                 "label": "Local fallback used; hosted model was unavailable or invalid",
                 "model": _configured_model(), "question": question, "retrieval": selected,
-                "answer": fallback, "llm_error": type(exc).__name__, "solver_statuses": _solver_statuses(analysis)}
+                "answer": fallback, "llm_error": type(exc).__name__, "solver_statuses": statuses,
+                "confidence": _confidence(fallback, statuses)}
 
 
 def _configured_model() -> str | None:
@@ -175,6 +178,33 @@ def _solver_statuses(analysis: dict[str, Any]) -> dict[str, str] | None:
     if not verification:
         return None
     return {side: verification[side].get("status", "INCONCLUSIVE") for side in ("vulnerable", "patched")}
+
+
+_DEFINITE_STATUSES = {"POTENTIAL_VIOLATION", "PROPERTY_HOLDS_WITHIN_MODEL"}
+
+
+def _confidence(answer: dict[str, Any], solver_statuses: dict[str, str] | None) -> dict[str, Any]:
+    """Rate how well this answer is grounded in the record's evidence. This is a
+    confidence in the explanation's support, not a probability that the program is
+    safe, and it never changes the solver verdict."""
+    cited = (answer.get("citations") or [{}])[0]
+    evidence_count = len({str(item) for item in cited.get("evidence_ids", [])})
+    source_count = len({str(item) for item in cited.get("source_ids", [])})
+    definite = bool(solver_statuses) and all(status in _DEFINITE_STATUSES for status in solver_statuses.values())
+    if definite and evidence_count >= 2:
+        level = "High"
+        reason = f"Grounded in a definite solver verdict and {evidence_count} evidence items."
+    elif definite and (evidence_count >= 1 or source_count >= 2):
+        level = "Moderate"
+        reason = f"Grounded in a definite solver verdict and {evidence_count} evidence item(s)."
+    elif not definite:
+        level = "Low"
+        reason = "The record is inconclusive — read this as a pointer, and verify against the evidence."
+    else:
+        level = "Low"
+        reason = "Little evidence was cited for this answer — verify against the record."
+    return {"level": level, "evidence_count": evidence_count, "source_count": source_count, "reason": reason,
+            "basis": "How well this answer is supported by the record — not a safety probability. The solver verdict is unchanged."}
 
 
 def _safe_result(analysis: dict[str, Any]) -> dict[str, Any]:

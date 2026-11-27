@@ -448,7 +448,9 @@
       ...(citation.evidence_ids || []).map(id => `<span class="ai-cite evidence" title="${esc(id)}">ev ${esc(shortId(id))}</span>`),
     ]).join('');
     const note = fellBack ? '<span class="ai-note">Hosted model was unavailable — answered with the local analyst, grounded in the same evidence.</span>' : '';
-    return `<div class="ai-role">${icon('spark')} Analyst · ${esc(badge)}</div><div class="ai-answer ${fellBack ? 'fallback' : ''}">${esc(answer.text || 'No answer was produced.')}${note}${cites ? `<div class="ai-citations">${cites}</div>` : ''}</div>`;
+    const c = data.confidence;
+    const conf = c ? `<div class="ai-confidence conf-${esc(String(c.level).toLowerCase())}" title="${esc(c.basis || '')} ${esc(c.reason || '')}"><span class="conf-dot"></span>Confidence · ${esc(c.level)}${c.evidence_count ? ` · grounded in ${c.evidence_count} evidence item${c.evidence_count === 1 ? '' : 's'}` : ''}</div>` : '';
+    return `<div class="ai-role">${icon('spark')} Analyst · ${esc(badge)}</div><div class="ai-answer ${fellBack ? 'fallback' : ''}">${conf}<div class="ai-answer-text">${esc(answer.text || 'No answer was produced.')}</div>${note}${cites ? `<div class="ai-citations">${cites}</div>` : ''}</div>`;
   }
 
   async function askAnalyst(question) {
