@@ -97,6 +97,12 @@
       openJob(jobLink.dataset.job);
       return;
     }
+    if (event.target.closest('[data-open-demo]')) {
+      event.preventDefault();
+      const demo = state.jobs.find(job => job.status === 'completed') || state.jobs[0];
+      if (demo) openJob(demo.id); else { navigate('upload'); toast('Run an analysis to create a demo investigation.'); }
+      return;
+    }
     const button = event.target.closest('[data-go], [data-view]');
     if (button) navigate(button.dataset.go || button.dataset.view);
     if (event.target.closest('[data-retry-dashboard]')) refreshDashboard();

@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#17191c">
   <title>VulnGenome · Command center</title>
-  <link rel="stylesheet" href="/assets/console.css?v=4">
-  <script src="/assets/console.js?v=4" defer></script>
+  <link rel="stylesheet" href="/assets/console.css?v=5">
+  <script src="/assets/console.js?v=5" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -48,7 +48,8 @@
     <header class="topbar"><div class="crumb"><svg class="icon"><use href="#i-grid"/></svg><span>Workspace</span><span class="slash">/</span><b id="crumb">Command center</b></div><div class="top-actions"><div class="service-state" id="service-state" role="status"><i class="status-dot"></i><span>Connecting to engine</span></div><span class="top-divider"></span><button class="icon-btn" id="refresh" aria-label="Refresh data" title="Refresh data"><svg class="icon"><use href="#i-refresh"/></svg></button></div></header>
     <main class="content" id="main" tabindex="-1">
       <section class="view active" id="view-dashboard" aria-labelledby="dashboard-title">
-        <div class="page-head"><div><div class="overline"><span class="status-dot blue"></span> OPERATIONS OVERVIEW</div><h1 id="dashboard-title" tabindex="-1">Command center<span class="title-period">.</span></h1><p>Your workspace for binary comparison, recovered evidence, and bounded verification.</p></div><button class="btn primary" data-go="upload"><svg class="icon"><use href="#i-plus"/></svg>Start new analysis</button></div>
+        <div class="page-head"><div><div class="overline"><span class="status-dot blue"></span> BINARY REVIEW WORKSPACE</div><h1 id="dashboard-title" tabindex="-1">Command center<span class="title-period">.</span></h1><p>Compare a vulnerable and patched binary, review the evidence, and interrogate the AI analyst.</p></div><div class="top-actions"><button class="btn primary" data-open-demo><svg class="icon"><use href="#i-arrow"/></svg>Open demo investigation</button><button class="btn subtle" data-go="upload"><svg class="icon"><use href="#i-plus"/></svg>New analysis</button></div></div>
+        <div class="demo-banner"><div><strong>Walk the demo journey</strong><span>Open the completed investigation: verdict → evidence → AI analyst, no waiting.</span></div><button class="btn subtle" data-open-demo>Open demo <svg class="icon"><use href="#i-arrow"/></svg></button></div>
         <div class="section-kicker"><span>WORKSPACE SNAPSHOT</span><span id="last-updated">Awaiting connection</span></div>
         <div class="stats" aria-label="Investigation statistics">
           <div class="stat"><div class="stat-label">Investigations <svg class="icon"><use href="#i-grid"/></svg></div><div class="stat-number" id="stat-total">—</div><div class="stat-note">In recent local history</div></div>

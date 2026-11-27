@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# Convenience launcher for the VulnGenome CLI without installing the package
+# (the root extras pin a conflicting claripy; the Lite venv ships a working angr).
+# Usage: ./vulngenome show lite/examples/demo-investigation.json
+set -eu
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PY="$DIR/lite/.venv/bin/python"
+[ -x "$PY" ] || PY="python3"
+exec env PYTHONPATH="$DIR/src${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m vulngenome.cli "$@"

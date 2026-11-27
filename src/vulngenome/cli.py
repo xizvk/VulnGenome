@@ -43,8 +43,12 @@ def main(argv: list[str] | None = None) -> int:
     metrics = sub.add_parser("metrics", help="compute metrics from sample-level JSONL results")
     metrics.add_argument("jsonl")
     metrics.add_argument("--out", required=True)
+    show = sub.add_parser("show", help="pretty-print a saved analysis record in the terminal")
+    show.add_argument("record", help="path to a VulnGenome result or exported report JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "show":
+            return _show(args.record)
         if args.command == "doctor":
             result = _doctor()
             if args.json_path:
@@ -84,6 +88,69 @@ def main(argv: list[str] | None = None) -> int:
         print(f"vulngenome: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     return 2
+
+
+def _verdict_line(verification: dict[str, Any]) -> tuple[str, str]:
+    if not verification:
+        return ("The engine abstained — no safety conclusion follows.", "warn")
+    vuln = (verification.get("vulnerable") or {}).get("status")
+    patch = (verification.get("patched") or {}).get("status")
+    viol, hold = "POTENTIAL_VIOLATION", "PROPERTY_HOLDS_WITHIN_MODEL"
+    if vuln == viol and patch == hold:
+        return ("The vulnerable build shows a potential violation within the model, and the patch closes it.", "good")
+    if vuln == viol and patch == viol:
+        return ("Both builds show a potential violation — the patch did not close it in this model.", "bad")
+    if vuln == hold and patch == hold:
+        return ("Neither build showed a violation within the model.", "good")
+    return ("Mixed or inconclusive outcome — review each result.", "warn")
+
+
+def _show(path: str) -> int:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    result = data["result"] if isinstance(data, dict) and isinstance(data.get("result"), dict) else data
+    if not isinstance(result, dict) or "analysis_status" not in result and "verification" not in result:
+        print("vulngenome: not a VulnGenome analysis record", file=sys.stderr)
+        return 2
+    use_color = sys.stdout.isatty()
+
+    def paint(text: str, code: str) -> str:
+        return f"\033[{code}m{text}\033[0m" if use_color else text
+
+    meta = data if isinstance(data, dict) else {}
+    verification = result.get("verification") or {}
+    headline, tone = _verdict_line(verification)
+    tone_code = {"good": "32", "bad": "31", "warn": "33"}.get(tone, "0")
+    labels = {"POTENTIAL_VIOLATION": ("potential violation", "31"),
+              "PROPERTY_HOLDS_WITHIN_MODEL": ("holds within model", "32")}
+
+    print()
+    print(paint("  VulnGenome", "1;36") + paint("   binary invariant analysis", "2"))
+    print(paint(f"  {meta.get('vulnerable_name', 'vulnerable')}  <->  {meta.get('patched_name', 'patched')}", "2"))
+    print()
+    print("  " + paint("VERDICT", "1") + "  " + paint(headline, tone_code))
+    print()
+    for side in ("vulnerable", "patched"):
+        item = verification.get(side) or {}
+        label, code = labels.get(item.get("status"), ("inconclusive", "33"))
+        print(f"  {side:<11} " + paint(label, code))
+        bits = [part for part in (
+            f"solver {item['solver_result']}" if item.get("solver_result") else "",
+            f"capacity {item['capacity']}" if item.get("capacity") is not None else "",
+            f"counterexample {item['counterexample']}" if item.get("counterexample") else "",
+        ) if part]
+        if bits:
+            print("              " + paint(" | ".join(bits), "2"))
+    print()
+    selected = (result.get("inference") or {}).get("selected")
+    if selected:
+        print("  " + paint("inference ", "2") + f"{selected.get('function')} -> {selected.get('call')}  (capacity inferred from the binary)")
+    for note in (result.get("abstentions") or [])[:3]:
+        print("  " + paint("abstain   ", "33") + str(note))
+    print()
+    print(paint("  Static analysis only. Scoped to the listed hashes and model assumptions. No binary was executed.", "2"))
+    print(paint(f"  engine status: {result.get('analysis_status', 'INCONCLUSIVE')}", "2"))
+    print()
+    return 0
 
 
 def _doctor() -> dict[str, Any]:

@@ -347,6 +347,17 @@ pre { margin: 8px 0; padding: 14px; border: 1px solid var(--line); background: #
 .verdict-headline.bad .verdict-dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
 .verdict-headline.warn { border-left-color: #9d8a5a; }
 .verdict-headline.warn .verdict-dot { background: var(--amber); }
+/* Pitch-simplified console: hide operational chrome; keep the verdict and the AI moment. */
+.service-state, .top-divider, #refresh,
+.workspace,
+.section-kicker, #view-dashboard .stats,
+.pipeline-panel, .page-footer,
+#view-dashboard .context-column { display: none; }
+#view-dashboard .dashboard-layout { grid-template-columns: minmax(0, 1fr); }
+.demo-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 16px 18px; margin-bottom: 20px; border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 3px; background: var(--inset); }
+.demo-banner div { min-width: 0; }
+.demo-banner strong { display: block; font-size: 13px; font-weight: 550; }
+.demo-banner span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
 @media (min-width: 1600px) { .content { padding: 44px 44px 26px; } .dashboard-layout { grid-template-columns: minmax(0, 1fr) 300px; } .table-empty { min-height: 280px; } }
 @media (max-width: 1200px) {
   .shell { grid-template-columns: 216px minmax(0, 1fr); }
