@@ -486,6 +486,38 @@
     if (chip) askAnalyst(chip.dataset.ask);
   });
 
+  function yaraMarkup(data) {
+    const hosted = data.provider === 'hosted_llm';
+    const fellBack = data.provider === 'deterministic_fallback_after_llm_error';
+    const badge = hosted ? `${modelLabel(data.model)} · model-selected strings` : fellBack ? `${modelLabel(data.model)} offline · local draft` : 'Local draft';
+    const rationale = data.rationale ? `<p class="yara-rationale">${esc(data.rationale)}</p>` : '';
+    return `<div class="yara-card"><div class="yara-top"><span class="yara-badge ${hosted ? 'good' : 'neutral'}">${icon('command')} ${esc(badge)}</span><button type="button" class="btn ghost" id="yara-copy">Copy rule</button></div>${rationale}<pre class="yara-code" id="yara-code">${esc(data.rule || '')}</pre><p class="yara-caveat">${icon('shield')} ${esc(data.caveat || '')}</p></div>`;
+  }
+  async function drawYara() {
+    const job = state.job;
+    if (!job?.id || !job.result) { toast('Open a completed investigation first.'); return; }
+    const btn = $('#ai-yara-btn'), box = $('#ai-yara');
+    btn.disabled = true;
+    box.innerHTML = '<div class="ai-answer pending"><span class="loading-indicator"></span>Drafting a rule from the evidence…</div>';
+    try {
+      const data = await api(`${jobPath(job.id)}/intelligence/yara`, { method: 'POST' });
+      if (state.job?.id !== job.id) return;
+      box.innerHTML = yaraMarkup(data);
+      const copy = $('#yara-copy');
+      if (copy) copy.addEventListener('click', () => {
+        const text = data.rule || '';
+        Promise.resolve(navigator.clipboard && navigator.clipboard.writeText(text))
+          .then(ok => { if (ok === undefined) throw new Error('no clipboard'); toast('YARA rule copied.'); })
+          .catch(() => { const pre = $('#yara-code'); if (pre) { const range = document.createRange(); range.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); } toast('Rule selected — press Ctrl/Cmd-C.'); });
+      });
+    } catch (error) {
+      box.innerHTML = `<div class="ai-answer fallback">Could not draft a rule: ${esc(error.message)}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $('#ai-yara-btn').addEventListener('click', drawYara);
+
   for (const format of ['json', 'html']) {
     $(`#export-${format}`).addEventListener('click', () => {
       if (state.job?.result) location.href = `${API}${jobPath(state.job.id)}/report?format=${format}`;

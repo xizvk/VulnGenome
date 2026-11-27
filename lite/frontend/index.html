@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#17191c">
   <title>VulnGenome · Command center</title>
-  <link rel="stylesheet" href="/assets/console.css?v=6">
-  <script src="/assets/console.js?v=6" defer></script>
+  <link rel="stylesheet" href="/assets/console.css?v=7">
+  <script src="/assets/console.js?v=7" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -108,6 +108,7 @@
                 <div id="ai-suggestions" class="ai-suggestions"></div>
                 <form id="ai-ask-form" class="ai-ask"><label class="sr-only" for="ai-question">Ask the AI analyst</label><input id="ai-question" type="text" maxlength="500" autocomplete="off" placeholder="Ask about the verdict, the patch, or the evidence…"><button class="btn primary" id="ai-send" type="submit" aria-label="Send question"><svg class="icon"><use href="#i-send"/></svg></button></form>
                 <p class="ai-disclaimer"><svg class="icon small"><use href="#i-shield"/></svg> The analyst can explain and summarize. It cannot change the solver verdict or clear an inconclusive result.</p>
+                <div class="ai-yara-block"><div class="ai-yara-head"><h3>Hand off a detection rule</h3><button class="btn ghost" id="ai-yara-btn" type="button"><svg class="icon small"><use href="#i-command"/></svg> Draft a YARA rule</button></div><div id="ai-yara" class="ai-yara"></div></div>
               </div>
             </article>
             <section class="panel sources-panel"><div class="panel-heading"><div class="heading-group"><h2>Cited sources</h2></div><span class="count-badge" id="source-count">0</span></div><div id="intel-sources" class="evidence-list"></div></section>

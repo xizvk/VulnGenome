@@ -331,6 +331,18 @@ pre { margin: 8px 0; padding: 14px; border: 1px solid var(--line); background: #
 .ai-confidence.conf-moderate .conf-dot { background: var(--amber); }
 .ai-confidence.conf-low { color: var(--muted); }
 .ai-answer-text { display: block; }
+.ai-yara-block { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line-soft); }
+.ai-yara-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+.ai-yara-head h3 { margin: 0; font: 600 13px/1.4 var(--sans, inherit); color: var(--secondary); }
+.yara-card { border: 1px solid var(--line); border-radius: 3px; background: var(--inset); overflow: hidden; }
+.yara-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.yara-badge { display: inline-flex; align-items: center; gap: 7px; font: 9px/1 var(--mono); letter-spacing: .04em; color: var(--secondary); }
+.yara-badge.good { color: #9cd5b9; }
+.yara-badge svg { width: 13px; height: 13px; }
+.yara-rationale { margin: 0; padding: 11px 13px 0; color: var(--secondary); font-size: 12px; line-height: 1.6; }
+.yara-code { margin: 11px 13px; padding: 12px 13px; background: #0d1015; border: 1px solid var(--line); border-radius: 3px; color: #d6dde7; font: 12px/1.55 var(--mono); white-space: pre; overflow-x: auto; }
+.yara-caveat { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 0 13px 13px; color: var(--amber); font: 9px/1.55 var(--mono); }
+.yara-caveat svg { width: 13px; height: 13px; flex: none; margin-top: 1px; }
 .ai-citations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
 .ai-cite { border: 1px solid #45505c; border-radius: 2px; padding: 2px 6px; color: #b7cee9; font: 8px/1.6 var(--mono); }
 .ai-cite.evidence { color: #9cd5b9; border-color: #40584b; }

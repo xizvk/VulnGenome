@@ -6,6 +6,7 @@ import argparse
 import json
 import shutil
 import sys
+import textwrap
 from pathlib import Path
 from typing import Any
 
@@ -45,10 +46,20 @@ def main(argv: list[str] | None = None) -> int:
     metrics.add_argument("--out", required=True)
     show = sub.add_parser("show", help="pretty-print a saved analysis record in the terminal")
     show.add_argument("record", help="path to a VulnGenome result or exported report JSON")
+    ask = sub.add_parser("ask", help="ask the AI analyst a question about a saved analysis record")
+    ask.add_argument("record", help="path to a VulnGenome result or exported report JSON")
+    ask.add_argument("question", help="your question, in quotes")
+    yara = sub.add_parser("yara", help="have the AI analyst draft a YARA detection rule from a saved record")
+    yara.add_argument("record", help="path to a VulnGenome result or exported report JSON")
+    yara.add_argument("--out", help="also write the rule to this .yar file")
     args = parser.parse_args(argv)
     try:
         if args.command == "show":
             return _show(args.record)
+        if args.command == "ask":
+            return _ask(args.record, args.question)
+        if args.command == "yara":
+            return _yara(args.record, args.out)
         if args.command == "doctor":
             result = _doctor()
             if args.json_path:
@@ -105,18 +116,126 @@ def _verdict_line(verification: dict[str, Any]) -> tuple[str, str]:
     return ("Mixed or inconclusive outcome — review each result.", "warn")
 
 
-def _show(path: str) -> int:
+def _load_record(path: str) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Read a Lite export ({"result": ...}) or a bare result; None if it isn't one."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
+    meta = data if isinstance(data, dict) else {}
     result = data["result"] if isinstance(data, dict) and isinstance(data.get("result"), dict) else data
     if not isinstance(result, dict) or "analysis_status" not in result and "verification" not in result:
+        return meta, None
+    return meta, result
+
+
+def _painter(stream: Any = None) -> Any:
+    use_color = (stream or sys.stdout).isatty()
+    return lambda text, code: f"\033[{code}m{text}\033[0m" if use_color else text
+
+
+def _load_analyst() -> Any:
+    """The AI analyst lives in the Lite backend. Import it only for AI commands, so every
+    other command stays deterministic, offline, and free of model dependencies."""
+    try:
+        from app.services import intelligence  # type: ignore[import-not-found]
+    except ImportError:
+        backend = Path(__file__).resolve().parents[2] / "lite" / "backend"
+        if not (backend / "app" / "services" / "intelligence.py").is_file():
+            raise
+        sys.path.insert(0, str(backend))
+        from app.services import intelligence  # type: ignore[import-not-found]
+    return intelligence
+
+
+def _analyst_or_error() -> Any:
+    try:
+        return _load_analyst()
+    except ImportError:
+        print("vulngenome: AI commands need the VulnGenome Lite backend — run ./vulngenome from the repository checkout",
+              file=sys.stderr)
+        return None
+
+
+def _badge(data: dict[str, Any]) -> tuple[str, str]:
+    model = str(data.get("model") or "model").split("/")[-1].split(":")[0]
+    if data.get("provider") == "hosted_llm":
+        return f"{model} · live", "32"
+    if data.get("provider") == "deterministic_fallback_after_llm_error":
+        return f"{model} unavailable · local analyst", "33"
+    return "local analyst · no model connected", "2"
+
+
+def _ask(path: str, question: str) -> int:
+    _meta, result = _load_record(path)
+    if result is None:
         print("vulngenome: not a VulnGenome analysis record", file=sys.stderr)
         return 2
-    use_color = sys.stdout.isatty()
+    question = question.strip()
+    if not question:
+        print("vulngenome: ask needs a question, e.g. vulngenome ask record.json \"Is the patch effective?\"", file=sys.stderr)
+        return 2
+    analyst = _analyst_or_error()
+    if analyst is None:
+        return 2
+    data = analyst.answer_question(result, question)
+    paint = _painter()
+    badge, code = _badge(data)
+    answer = data.get("answer") or {}
+    print()
+    print(paint("  VulnGenome analyst", "1;36") + "   " + paint(badge, code))
+    print(paint(f"  Q: {question}", "2"))
+    print()
+    confidence = data.get("confidence") or {}
+    if confidence.get("level"):
+        count = confidence.get("evidence_count") or 0
+        level_code = {"High": "32", "Moderate": "33"}.get(confidence["level"], "2")
+        print("  " + paint(f"confidence {confidence['level']}", level_code)
+              + paint(f" · grounded in {count} evidence item{'' if count == 1 else 's'}", "2"))
+        print()
+    for line in textwrap.wrap(answer.get("text") or "No answer was produced.", width=88):
+        print("  " + line)
+    cited = (answer.get("citations") or [{}])[0]
+    print()
+    print(paint(f"  cites {len(cited.get('source_ids', []))} source(s) and {len(cited.get('evidence_ids', []))} evidence item(s)."
+                " The analyst explains; it cannot change the solver verdict.", "2"))
+    print()
+    return 0
 
-    def paint(text: str, code: str) -> str:
-        return f"\033[{code}m{text}\033[0m" if use_color else text
 
-    meta = data if isinstance(data, dict) else {}
+def _yara(path: str, out: str | None) -> int:
+    _meta, result = _load_record(path)
+    if result is None:
+        print("vulngenome: not a VulnGenome analysis record", file=sys.stderr)
+        return 2
+    analyst = _analyst_or_error()
+    if analyst is None:
+        return 2
+    data = analyst.extract_yara(result)
+    rule = data.get("rule") or ""
+    if out:
+        Path(out).write_text(rule + "\n", encoding="utf-8")
+    # The rule alone goes to stdout so `vulngenome yara rec.json > rule.yar` stays clean;
+    # the commentary goes to stderr.
+    note = _painter(sys.stderr)
+    badge, code = _badge(data)
+    print("\n" + note("  VulnGenome analyst", "1;36") + "   " + note(badge, code), file=sys.stderr)
+    for line in textwrap.wrap(f"why these strings: {data['rationale']}", width=88) if data.get("rationale") else []:
+        print(note("  " + line, "2"), file=sys.stderr)
+    print(file=sys.stderr)
+    print(rule, flush=True)  # keep stdout/stderr in order even when output is captured
+    print(file=sys.stderr)
+    for line in textwrap.wrap(data.get("caveat") or "", width=88):
+        print(note("  " + line, "33"), file=sys.stderr)
+    if out:
+        print(note(f"  wrote {out}", "2"), file=sys.stderr)
+    print(file=sys.stderr)
+    return 0
+
+
+def _show(path: str) -> int:
+    meta, result = _load_record(path)
+    if result is None:
+        print("vulngenome: not a VulnGenome analysis record", file=sys.stderr)
+        return 2
+    paint = _painter()
     verification = result.get("verification") or {}
     headline, tone = _verdict_line(verification)
     tone_code = {"good": "32", "bad": "31", "warn": "33"}.get(tone, "0")

@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from .config import BACKEND_ROOT, LITE_ROOT, get_settings
 from .elf import ELFValidationError, validate_elf64_amd64_shared_object
-from .services.intelligence import answer_question, build_explanation
+from .services.intelligence import answer_question, build_explanation, extract_yara
 from .services.reporting import json_report, render_html
 from .store import JobStore
 
@@ -205,6 +205,11 @@ def create_app(data_dir: str | Path | None = None, worker_timeout_seconds: int |
         if not question:
             raise HTTPException(422, "Ask a question about this investigation.")
         return {"job_id": job_id, **answer_question(job["result"], question)}
+
+    @app.post("/api/v1/analyses/{job_id}/intelligence/yara")
+    async def yara_intelligence(job_id: str) -> dict[str, Any]:
+        job = _require_completed_job(store, job_id)
+        return {"job_id": job_id, **extract_yara(job["result"])}
 
     @app.get("/api/v1/analyses/{job_id}/report")
     async def get_report(job_id: str, format: str = Query("json", pattern="^(json|html)$")) -> Response:
