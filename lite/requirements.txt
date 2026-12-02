@@ -7,7 +7,7 @@ pycparser==3.0
 
 # Local web application and acceptance-test dependencies.
 fastapi==0.165.0
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.55.0
 python-multipart==0.0.34
 httpx==0.28.1
 pytest==9.2.0
