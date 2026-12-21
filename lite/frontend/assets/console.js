@@ -491,7 +491,7 @@
     const fellBack = data.provider === 'deterministic_fallback_after_llm_error';
     const badge = hosted ? `${modelLabel(data.model)} · model-selected strings` : fellBack ? `${modelLabel(data.model)} offline · local draft` : 'Local draft';
     const rationale = data.rationale ? `<p class="yara-rationale">${esc(data.rationale)}</p>` : '';
-    return `<div class="yara-card"><div class="yara-top"><span class="yara-badge ${hosted ? 'good' : 'neutral'}">${icon('command')} ${esc(badge)}</span><button type="button" class="btn ghost" id="yara-copy">Copy rule</button></div>${rationale}<pre class="yara-code" id="yara-code">${esc(data.rule || '')}</pre><p class="yara-caveat">${icon('shield')} ${esc(data.caveat || '')}</p></div>`;
+    return `<div class="yara-card"><div class="yara-top"><span class="yara-badge ${hosted ? 'good' : 'neutral'}">${icon('spark')} ${esc(badge)}</span><button type="button" class="btn ghost" id="yara-copy">Copy rule</button></div>${rationale}<pre class="yara-code" id="yara-code">${esc(data.rule || '')}</pre><p class="yara-caveat">${icon('shield')} ${esc(data.caveat || '')}</p></div>`;
   }
   async function drawYara() {
     const job = state.job;

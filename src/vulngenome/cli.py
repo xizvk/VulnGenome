@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
+import logging
 import shutil
 import sys
 import textwrap
@@ -46,6 +48,10 @@ def main(argv: list[str] | None = None) -> int:
     metrics.add_argument("--out", required=True)
     show = sub.add_parser("show", help="pretty-print a saved analysis record in the terminal")
     show.add_argument("record", help="path to a VulnGenome result or exported report JSON")
+    investigate = sub.add_parser("investigate", help="run the full verdict pipeline on a vulnerable/patched pair and save a record")
+    investigate.add_argument("vulnerable", help="vulnerable ELF64 AMD64 shared object (.so)")
+    investigate.add_argument("patched", help="patched ELF64 AMD64 shared object (.so)")
+    investigate.add_argument("--out", required=True, help="where to save the analysis record (JSON)")
     ask = sub.add_parser("ask", help="ask the AI analyst a question about a saved analysis record")
     ask.add_argument("record", help="path to a VulnGenome result or exported report JSON")
     ask.add_argument("question", help="your question, in quotes")
@@ -53,9 +59,16 @@ def main(argv: list[str] | None = None) -> int:
     yara.add_argument("record", help="path to a VulnGenome result or exported report JSON")
     yara.add_argument("--out", help="also write the rule to this .yar file")
     args = parser.parse_args(argv)
+    # angr logs routine chatter (e.g. its optional unicorn accelerator) that reads as a failure on a
+    # terminal. Installing a quiet root handler before angr loads stops angr adding its own; real
+    # problems still surface in each command's errors, abstentions and exit code.
+    if args.command in {"doctor", "analyze", "compare", "investigate"} and not logging.root.handlers:
+        logging.basicConfig(level=logging.CRITICAL)
     try:
         if args.command == "show":
             return _show(args.record)
+        if args.command == "investigate":
+            return _investigate(args.vulnerable, args.patched, args.out)
         if args.command == "ask":
             return _ask(args.record, args.question)
         if args.command == "yara":
@@ -131,27 +144,45 @@ def _painter(stream: Any = None) -> Any:
     return lambda text, code: f"\033[{code}m{text}\033[0m" if use_color else text
 
 
-def _load_analyst() -> Any:
-    """The AI analyst lives in the Lite backend. Import it only for AI commands, so every
-    other command stays deterministic, offline, and free of model dependencies."""
+def _lite_module(name: str) -> Any:
+    """Import a Lite backend service (the AI analyst, the verdict pipeline) only when a
+    command needs it, so every other command stays deterministic and offline."""
     try:
-        from app.services import intelligence  # type: ignore[import-not-found]
+        return importlib.import_module(f"app.services.{name}")
     except ImportError:
         backend = Path(__file__).resolve().parents[2] / "lite" / "backend"
-        if not (backend / "app" / "services" / "intelligence.py").is_file():
+        if not (backend / "app" / "services" / f"{name}.py").is_file():
             raise
-        sys.path.insert(0, str(backend))
-        from app.services import intelligence  # type: ignore[import-not-found]
-    return intelligence
+        if str(backend) not in sys.path:
+            sys.path.insert(0, str(backend))
+        return importlib.import_module(f"app.services.{name}")
 
 
-def _analyst_or_error() -> Any:
+def _lite_or_error(name: str) -> Any:
     try:
-        return _load_analyst()
+        return _lite_module(name)
     except ImportError:
-        print("vulngenome: AI commands need the VulnGenome Lite backend — run ./vulngenome from the repository checkout",
+        print("vulngenome: this command needs the VulnGenome Lite backend — run ./vulngenome from the repository checkout",
               file=sys.stderr)
         return None
+
+
+def _investigate(vulnerable: str, patched: str, out: str) -> int:
+    pipeline = _lite_or_error("engine_adapter")
+    if pipeline is None:
+        return 2
+    note = _painter(sys.stderr)
+    print(note("\n  Investigating (static analysis only, nothing is executed). This can take a minute.", "2"), file=sys.stderr)
+    result = pipeline.run_pair_analysis(
+        vulnerable, patched, progress=lambda stage: print(note(f"  · {stage.lower().replace('_', ' ')}", "2"), file=sys.stderr, flush=True))
+    artifacts = result.get("artifacts") or {}
+    record = {"vulnerable_name": Path(vulnerable).name, "patched_name": Path(patched).name,
+              "vulnerable_sha256": (artifacts.get("vulnerable") or {}).get("sha256"),
+              "patched_sha256": (artifacts.get("patched") or {}).get("sha256"),
+              "result": result}
+    write_json(out, record)
+    print(note(f"  saved {out}", "2"), file=sys.stderr)
+    return _show(out)
 
 
 def _badge(data: dict[str, Any]) -> tuple[str, str]:
@@ -172,7 +203,7 @@ def _ask(path: str, question: str) -> int:
     if not question:
         print("vulngenome: ask needs a question, e.g. vulngenome ask record.json \"Is the patch effective?\"", file=sys.stderr)
         return 2
-    analyst = _analyst_or_error()
+    analyst = _lite_or_error("intelligence")
     if analyst is None:
         return 2
     data = analyst.answer_question(result, question)
@@ -205,7 +236,7 @@ def _yara(path: str, out: str | None) -> int:
     if result is None:
         print("vulngenome: not a VulnGenome analysis record", file=sys.stderr)
         return 2
-    analyst = _analyst_or_error()
+    analyst = _lite_or_error("intelligence")
     if analyst is None:
         return 2
     data = analyst.extract_yara(result)
