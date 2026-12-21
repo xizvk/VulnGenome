@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#171a1e">
+  <meta name="description" content="Explore a saved VulnGenome binary patch investigation, from recovered evidence to scoped verification.">
+  <title>VulnGenome | Patch review showcase</title>
+  <link rel="stylesheet" href="showcase.css">
+  <script src="showcase.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="wordmark" href="#main">VulnGenome</a>
+      <nav aria-label="Showcase navigation">
+        <a href="#comparison">Comparison</a>
+        <a href="#evidence">Evidence</a>
+        <a href="#questions">Guided questions</a>
+      </nav>
+      <a class="source-link" href="https://github.com/xizvk/VulnGenome/tree/codex/submission">Source code <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Saved investigation</p>
+        <h1 id="title">Did the patch fix the overflow?</h1>
+        <p class="lead">Explore a recorded comparison of two compiled binaries. Start with the result, then follow the evidence behind it.</p>
+        <div class="actions">
+          <a class="button primary" href="#comparison">Explore the comparison <span aria-hidden="true">↓</span></a>
+          <a class="button" href="report.html" download="vulngenome-report.html">Download report</a>
+        </div>
+      </div>
+      <aside class="summary" aria-label="Recorded result">
+        <p class="eyebrow">Inferred buffer capacity</p>
+        <div class="capacity">16 <span>bytes</span></div>
+        <div class="byte-bar" title="16 inferred bytes" aria-hidden="true"></div>
+        <dl>
+          <div><dt>Original</dt><dd class="flagged">Potential violation</dd></div>
+          <div><dt>Patched</dt><dd class="holds">Holds within the model</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="section" id="comparison" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">One bound, two outcomes</h2>
+      <p class="section-intro">The engine recovered the same 16-byte object in each build. The solver checked whether an input could exceed that bound on the modeled paths.</p>
+      <div class="pair">
+        <article class="artifact">
+          <p class="eyebrow">Original build</p>
+          <h3><code>transfer_vulnerable.so</code></h3>
+          <p class="outcome flagged">Potential violation <span class="result-code">SAT</span></p>
+          <p>A violating length was possible within the model.</p>
+          <details><summary>Artifact fingerprint</summary><code class="hash">e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233</code></details>
+        </article>
+        <article class="artifact">
+          <p class="eyebrow">Patched build</p>
+          <h3><code>transfer_patched.so</code></h3>
+          <p class="outcome holds">Holds within the model <span class="result-code">UNSAT</span></p>
+          <p>The recorded path constraints ruled out a violation of the bound.</p>
+          <details><summary>Artifact fingerprint</summary><code class="hash">52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f</code></details>
+        </article>
+      </div>
+      <p class="note">These findings apply to the recorded binary hashes, recovered pattern, and explored paths. The showcase displays an existing run.</p>
+    </section>
+
+    <section class="section" id="evidence" aria-labelledby="evidence-title">
+      <h2 id="evidence-title">How the engine reached the result</h2>
+      <p class="section-intro">Filter the evidence by artifact, recovered function, comparison, extent, or solver result.</p>
+      <div class="filter" id="filter-controls" hidden>
+        <label for="evidence-filter">Filter evidence</label>
+        <input id="evidence-filter" type="search" placeholder="Try extent or transfer" autocomplete="off">
+        <span id="evidence-count" role="status"></span>
+      </div>
+      <div class="ledger" id="evidence-list">
+        <details data-evidence><summary><span>Artifact identity</span><span class="kind">SHA-256</span></summary><p>The report ties each finding to the hashes of the two ELF shared objects. The fingerprints are above each artifact’s outcome.</p><p class="reference"><code>artifact-e3f05209e5b2ec258dd3</code> <code>artifact-52532efe0def269eeb8f</code></p></details>
+        <details data-evidence><summary><span>Recovered call</span><span class="kind">Control flow</span></summary><p>The recovered <code>transfer</code> function passes a length to <code>sensitive_sink</code>. This call is the focus of the bounds check.</p><p class="reference"><code>cfg-4975d895019f245c95e1</code> <code>cfg-b68190ad152d341dde21</code></p></details>
+        <details data-evidence><summary><span>Patch comparison</span><span class="kind">Function diff</span></summary><p>The comparison matches <code>transfer</code> by symbol and records changes in its control flow. Verification checks the effect of the changed paths on the bound.</p><p class="reference"><code>diff-58196fbaaa3871cef42f</code></p></details>
+        <details data-evidence><summary><span>Object extent</span><span class="kind">16 bytes</span></summary><p>The engine connects the ELF object <code>bounded_object</code> with the recovered byte-store pattern and infers a 16-byte extent in both builds.</p><p class="reference"><code>vg-cap-ea0644ff6c56a4c91b1b</code> <code>vg-cap-d29d68df696293c4da8b</code></p></details>
+        <details data-evidence><summary><span>Solver result and scope</span><span class="kind">Verification</span></summary><p>Z3 checks the bound against the explored constraints. The saved result records SAT for the original and UNSAT for the patched build.</p><p class="reference"><code>vg-inv-26f4fca45ab028925c6c</code> <code>vg-inv-19b2acf790cf07d8dae7</code></p></details>
+        <p id="no-evidence" class="note" hidden>No matching evidence. Try a shorter search.</p>
+      </div>
+    </section>
+
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Guided questions</h2>
+      <p class="section-intro">These prepared answers explain the recorded findings and point to the supporting evidence.</p>
+      <div class="ledger">
+        <details><summary>What does the patch change?</summary><p>The patched build adds a length check before the recovered call. In the saved verification, paths that reach the call satisfy the recorded 16-byte bound. See <a href="#evidence">Patch comparison</a>.</p></details>
+        <details><summary>Where did the 16-byte number come from?</summary><p>The engine inferred it by correlating the object extent in the ELF with recovered VEX store evidence. See <a href="#evidence">Object extent</a>.</p></details>
+        <details><summary>Does the result cover the entire program?</summary><p>It covers the recorded bound at the recovered call under the model’s assumptions. Other functions and unsupported patterns require separate analysis. See <a href="#evidence">Solver result and scope</a>.</p></details>
+        <details><summary>What does the analyst add?</summary><p>In the local application, the analyst explains the saved investigation using cited evidence and documentation. The stored verification outcomes remain the source of the result.</p></details>
+      </div>
+    </section>
+
+    <section class="section downloads" aria-labelledby="downloads-title">
+      <div><h2 id="downloads-title">Keep the investigation</h2><p class="section-intro">Use HTML to review the report or JSON to reopen the record in the CLI.</p></div>
+      <div class="actions">
+        <a class="button primary" href="report.html" download="vulngenome-report.html">HTML report</a>
+        <a class="button" href="report.json" download="vulngenome-report.json">JSON record</a>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div class="container">VulnGenome <span>Binary patch review research prototype</span></div></footer>
+</body>
+</html>

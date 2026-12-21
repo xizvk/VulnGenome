@@ -111,16 +111,8 @@ The existing research suite can be run from the repository root:
 
 No Docker executable was available during implementation, so no Dockerfile is included. Local scripts bind only to loopback. The deterministic fallback needs no external service.
 
-## Hosted evaluation
+## Browser-only showcase
 
-The public evaluator opens the tracked `lite/examples/demo-investigation.json` record. Judges can inspect evidence, use the local analyst, draft a detection rule, and export reports. The evaluator has no artifact upload route. The Netlify build includes prepared answers to the suggested questions.
+The public Netlify site publishes `lite/showcase` directly. The page, styles, and evidence filter use HTML, CSS, and browser JavaScript. Its comparison, guided answers, and downloadable reports come from the saved investigation in `lite/examples/demo-investigation.json`. Review the tracked showcase files when updating that record.
 
-### Render web service
-
-[Deploy the evaluator to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fxizvk%2FVulnGenome%2Ftree%2Fcodex%2Fsubmission). The Blueprint uses the Free plan and the saved evaluation service.
-
-Use the repository root, the `codex/submission` branch, the Python runtime, and Python 3.12. Set the build command to `python -m pip install -r lite/evaluation-requirements.txt` and the start command to `PYTHONPATH=lite/backend python -m uvicorn app.evaluation:create_app --factory --host 0.0.0.0 --port "$PORT"`. The health check path is `/api/v1/health`.
-
-### Netlify
-
-The root `netlify.toml` builds the saved evaluation from the same repository record. For a manual build run `PYTHONPATH=lite/backend python -m app.evaluation dist` after installing `lite/evaluation-requirements.txt`.
+Open `lite/showcase/index.html` in a browser to preview the showcase. The local Lite application above supports new uploads and analysis.
