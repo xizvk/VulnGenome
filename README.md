@@ -1,5 +1,9 @@
 # VulnGenome
 
+[Open the live VulnGenome showcase](https://vulngenome-evaluation.netlify.app/)
+
+The browser-only showcase walks through a saved patch investigation with a side-by-side verdict, searchable evidence, guided answers, and downloadable reports. See [VulnGenome Lite](lite/README.md) for the local application and research console.
+
 VulnGenome is an experimental research prototype for evidence-grounded binary invariant analysis. This checkout is a new implementation because the supplied workspace contained no prior repository. Current scope and tested capabilities are recorded in `docs/initial_assessment.md` and `docs/limitations.md`.
 
 The controlled C vulnerable/patched pair has been compiled to x86-64 Linux-musl ELF with LLVM Clang/LLD 23.1.4 and analyzed with angr CFG/VEX. Automatic inference requires a binary-derived object extent, a supported object-to-sink write relation, and target-specific call/path evidence before the solver runs. A second VEX path handles one optimized scalar register loop with a nonzero entry check, a first write at `object[0]`, a unit-step index, and an equality exit tied to the sink argument. Other unsupported or ambiguous shapes abstain. See `docs/optimized-vex-inference.md` for the exact proof conditions and limits; this remains a narrow prototype, not a complete memory-safety proof.

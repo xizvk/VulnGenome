@@ -113,6 +113,6 @@ No Docker executable was available during implementation, so no Dockerfile is in
 
 ## Browser-only showcase
 
-The public Netlify site publishes `lite/showcase` directly. The page, styles, and evidence filter use HTML, CSS, and browser JavaScript. Its comparison, guided answers, and downloadable reports come from the saved investigation in `lite/examples/demo-investigation.json`. Review the tracked showcase files when updating that record.
+[Open the live VulnGenome showcase](https://vulngenome-evaluation.netlify.app/). Netlify publishes `lite/showcase` directly. The page, styles, and evidence filter use HTML, CSS, and browser JavaScript. Its comparison, guided answers, and downloadable reports come from the saved investigation in `lite/examples/demo-investigation.json`. Review the tracked showcase files when updating that record.
 
 Open `lite/showcase/index.html` in a browser to preview the showcase. The local Lite application above supports new uploads and analysis.
