@@ -10,6 +10,25 @@ LITE_ROOT = REPO_ROOT / "lite"
 BACKEND_ROOT = LITE_ROOT / "backend"
 
 
+def _load_local_env() -> None:
+    """Load lite/.env (KEY=VALUE) into the process environment without overriding
+    anything already set. Keeps optional model credentials out of the codebase."""
+    env_path = LITE_ROOT / ".env"
+    if not env_path.is_file():
+        return
+    for line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_local_env()
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path

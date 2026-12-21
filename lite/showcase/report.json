@@ -1,0 +1,1919 @@
+{
+  "error": null,
+  "patched_name": "transfer_patched.so",
+  "created_at": "2026-11-25T18:15:02.083625+00:00",
+  "stage": "COMPLETED",
+  "updated_at": "2026-11-25T18:15:08.137493+00:00",
+  "id": "84798295a6a2411cb73980f396e041d6",
+  "patched_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+  "patched_size": 4328,
+  "vulnerable_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+  "status": "completed",
+  "vulnerable_name": "transfer_vulnerable.so",
+  "vulnerable_size": 4296,
+  "intelligence": {
+    "provider": "deterministic_local_fallback",
+    "label": "Local evidence-grounded explanation",
+    "retrieval": [
+      {
+        "source_id": "source-750398dda18314642305",
+        "path": "docs/reproduction.md",
+        "title": "reproduction.md",
+        "sha256": "750398dda18314642305a88aff83fa784d35c978d2f74f01d5160a91e4308deb",
+        "media_type": "text/plain",
+        "character_count": 7352,
+        "score": 8,
+        "excerpt": ". ## Tests ```powershell pytest -q ``` The binary integration test compiles both fixtures, analyzes the compiled ELF objects with angr CFGFast/VEX, compares their symbol-supported function evidence, then queries the path to `sensitive_sink`. The earlier adversarial checkpoint recorded **36 passed**; after the cross-build evaluation tests were added, the latest full suite recorded **38 passed** (see `experiments/experiment_log.md`). If the configured compiler and required angr/Z3 dependencies are unavailable, binary tests may be skipped with the reported missing capability. Unit tests also exercise the typed DSL, bit-vector query construction, result policy, manifest leakage guard, and metrics. ## Controlled experiment ```powershell python scripts/run_fixture_experiment.py ` --work-dir ..\\..\\work\\vulngenome ` --out experiments\\results\\controlled-fixture-next.json ``` The output is raw per"
+      },
+      {
+        "source_id": "source-7d3016b668f10ad792f7",
+        "path": "fixtures/transfer_patched.c",
+        "title": "transfer_patched.c",
+        "sha256": "7d3016b668f10ad792f710603db136f0379e977b975582993a10ed8269258d41",
+        "media_type": "text/plain",
+        "character_count": 589,
+        "score": 7,
+        "excerpt": "ure. Never run on untrusted or oversized input. */ #include <stddef.h> #define BUFFER_CAPACITY ((size_t)16) static volatile unsigned char bounded_object[BUFFER_CAPACITY]; __attribute__((noinline, visibility(\"default\"))) void sensitive_sink(size_t length) { for (size_t index = 0; index < length; ++index) { bounded_object[index] = (unsigned char)index; } } __attribute__((noinline, visibility(\"default\"))) int transfer(size_t length) { if (length > BUFFER_CAPACITY) { return -1; } sensitive_sink(length); return 0; }"
+      },
+      {
+        "source_id": "source-5e90df4d4b4e39db7bad",
+        "path": "fixtures/transfer_vulnerable.c",
+        "title": "transfer_vulnerable.c",
+        "sha256": "5e90df4d4b4e39db7badae6889bf33d85388f79d827585473cc2b05052d3a557",
+        "media_type": "text/plain",
+        "character_count": 528,
+        "score": 7,
+        "excerpt": "ure. Never run on untrusted or oversized input. */ #include <stddef.h> #define BUFFER_CAPACITY ((size_t)16) static volatile unsigned char bounded_object[BUFFER_CAPACITY]; __attribute__((noinline, visibility(\"default\"))) void sensitive_sink(size_t length) { for (size_t index = 0; index < length; ++index) { bounded_object[index] = (unsigned char)index; } } __attribute__((noinline, visibility(\"default\"))) int transfer(size_t length) { sensitive_sink(length); return 0; }"
+      },
+      {
+        "source_id": "source-9e4a3d2c776db1975999",
+        "path": "docs/limitations.md",
+        "title": "limitations.md",
+        "sha256": "9e4a3d2c776db19759997ea956b15441de92b8bec2b6fa50f43edf5d12779d6a",
+        "media_type": "text/plain",
+        "character_count": 4401,
+        "score": 6,
+        "excerpt": "ntability, and one-bit guard properties have typed compilers. The automatic binary call-site verifier checks the actual first sink argument against an inferred extent only after the supported loop relation is recovered. Its `PROPERTY_HOLDS_WITHIN_MODEL` result is not a full memory-safety proof: analysis remains limited to reached caller paths, the supported VEX shape, Linux AMD64 ELF, and the recorded assumptions about ABI argument meaning and complete sink behavior. - There is no LLM, RAG, CVE corpus, BinKit/Juliet integration, baseline execution, ablation, cross-architecture, or cross-implementation experiment. - No real-world CVE sample has been verified or included. No research advantage, accuracy, or statistical improvement is claimed. - The independent adversarial evaluation uses a small set of synthetic fixtures and one Clang/LLD configuration. Its counts validate these cases only"
+      },
+      {
+        "source_id": "source-5d2553fb6885c952d55c",
+        "path": "README.md",
+        "title": "README.md",
+        "sha256": "5d2553fb6885c952d55cecc3d2b2d361ea6373b0a71000521b16ff5a8ceee065",
+        "media_type": "text/plain",
+        "character_count": 4267,
+        "score": 5,
+        "excerpt": "is checkout is a new implementation because the supplied workspace contained no prior repository. Current scope and tested capabilities are recorded in `docs/initial_assessment.md` and `docs/limitations.md`. The controlled C vulnerable/patched pair has been compiled to x86-64 Linux-musl ELF with LLVM Clang/LLD 23.1.4 and analyzed with angr CFG/VEX. Automatic inference requires a binary-derived object extent, a supported object-to-sink write relation, and target-specific call/path evidence before the solver runs. A second VEX path handles one optimized scalar register loop with a nonzero entry check, a first write at `object[0]`, a unit-step index, and an equality exit tied to the sink argument. Other unsupported or ambiguous shapes abstain. See `docs/optimized-vex-inference.md` for the exact proof conditions and limits; this remains a narrow prototype, not a complete memory-safety proof."
+      }
+    ],
+    "explanation": {
+      "summary": "VulnGenome Lite finished with engine status COMPLETED for the supplied binary pair.",
+      "mechanism": "The engine analyzed the recovered call transfer → sensitive_sink using automatic binary-derived extent evidence. Vulnerable status: POTENTIAL_VIOLATION; patched status: PROPERTY_HOLDS_WITHIN_MODEL.",
+      "patch_interpretation": "The comparison records observed CFG and call-target differences only. A difference is not proof that the patch is correct or complete.",
+      "verification_scope": "Solver outputs are scoped to recovered capacity evidence, explored paths, timeout/step limits, and the model assumptions attached to each result.",
+      "limitations": [
+        "Function matching uses unique exact symbol names only.",
+        "CFG/call-target deltas do not establish semantic equivalence.",
+        "A solver result is scoped to recovered evidence, explored paths, and the engine's assumptions.",
+        "This profile does not claim support for PE, ARM64, arbitrary ELF inputs, or arbitrary vulnerability classes."
+      ],
+      "citations": [
+        {
+          "source_ids": [
+            "source-750398dda18314642305",
+            "source-7d3016b668f10ad792f7",
+            "source-5e90df4d4b4e39db7bad",
+            "source-9e4a3d2c776db1975999"
+          ],
+          "evidence_ids": [
+            "artifact-e3f05209e5b2ec258dd3",
+            "cfg-0b92a0d1ee8374f16420",
+            "cfg-10cc99fd9107a050e73a",
+            "cfg-4975d895019f245c95e1",
+            "artifact-52532efe0def269eeb8f",
+            "cfg-fa1cd52683c2a641600f",
+            "cfg-b2a69e0a158b0a91aca3",
+            "cfg-b68190ad152d341dde21"
+          ]
+        }
+      ]
+    },
+    "llm_error": null,
+    "solver_statuses": {
+      "vulnerable": "POTENTIAL_VIOLATION",
+      "patched": "PROPERTY_HOLDS_WITHIN_MODEL"
+    }
+  },
+  "result": {
+    "schema_version": "1.0",
+    "analysis_status": "COMPLETED",
+    "profile": {
+      "id": "controlled-linux-amd64-shared-object-v1",
+      "file_format": "ELF64",
+      "endianness": "little",
+      "architecture": "AMD64 / x86-64",
+      "object_type": "ET_DYN shared object",
+      "analysis": "static only; no uploaded binary is executed",
+      "scope": "controlled Linux AMD64 fixtures and currently supported VulnGenome patterns"
+    },
+    "static_only": true,
+    "artifacts": {
+      "vulnerable": {
+        "sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "size_bytes": 4296,
+        "elf": {
+          "file_format": "ELF64",
+          "architecture": "x86-64",
+          "endianness": "little",
+          "object_type": "ET_DYN shared object",
+          "os_abi": 0,
+          "entry_point": 0,
+          "program_headers": 9,
+          "load_segments": 4,
+          "dynamic_segment": true,
+          "sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+          "size_bytes": 4296
+        },
+        "analysis": {
+          "metadata": {
+            "path": "vulnerable.elf",
+            "sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+            "size_bytes": 4296,
+            "file_format": "ELF64",
+            "architecture": "x86-64",
+            "endianness": "little",
+            "image_base": 0,
+            "entry_point": 0,
+            "build_id": null,
+            "symbols_available": false,
+            "sections": [],
+            "warnings": [
+              "ELF section/symbol and build-id extraction is not implemented by the stdlib parser"
+            ]
+          },
+          "analyzer": "angr",
+          "analyzer_version": "10.0.4",
+          "functions": [
+            {
+              "name": "sensitive_sink",
+              "address": 4199232,
+              "size": 69,
+              "is_simprocedure": false,
+              "blocks": [
+                {
+                  "address": 4199232,
+                  "size": 30,
+                  "instruction_count": 7,
+                  "instructions": [
+                    {
+                      "address": 4199232,
+                      "mnemonic": "push",
+                      "op_str": "rbp",
+                      "bytes": "55"
+                    },
+                    {
+                      "address": 4199233,
+                      "mnemonic": "mov",
+                      "op_str": "rbp, rsp",
+                      "bytes": "4889e5"
+                    },
+                    {
+                      "address": 4199236,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 8], rdi",
+                      "bytes": "48897df8"
+                    },
+                    {
+                      "address": 4199240,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 0x10], 0",
+                      "bytes": "48c745f000000000"
+                    },
+                    {
+                      "address": 4199248,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199252,
+                      "mnemonic": "cmp",
+                      "op_str": "rax, qword ptr [rbp - 8]",
+                      "bytes": "483b45f8"
+                    },
+                    {
+                      "address": 4199256,
+                      "mnemonic": "jae",
+                      "op_str": "0x401383",
+                      "bytes": "0f8325000000"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I64 t22:Ity_I1 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64 t29:Ity_I1 t30:Ity_I1\n\n   00 | ------ IMark(0x401340, 1, 0) ------\n   01 | t0 = GET:I64(rbp)\n   02 | t10 = GET:I64(rsp)\n   03 | t9 = Sub64(t10,0x0000000000000008)\n   04 | PUT(rsp) = t9\n   05 | STle(t9) = t0\n   06 | ------ IMark(0x401341, 3, 0) ------\n   07 | PUT(rbp) = t9\n   08 | PUT(rip) = 0x0000000000401344\n   09 | ------ IMark(0x401344, 4, 0) ------\n   10 | t12 = Add64(t9,0xfffffffffffffff8)\n   11 | t14 = GET:I64(rdi)\n   12 | STle(t12) = t14\n   13 | PUT(rip) = 0x0000000000401348\n   14 | ------ IMark(0x401348, 8, 0) ------\n   15 | t15 = Add64(t9,0xfffffffffffffff0)\n   16 | STle(t15) = 0x0000000000000000\n   17 | PUT(rip) = 0x0000000000401350\n   18 | ------ IMark(0x401350, 4, 0) ------\n   19 | t17 = Add64(t9,0xfffffffffffffff0)\n   20 | t19 = LDle:I64(t17)\n   21 | PUT(rax) = t19\n   22 | PUT(rip) = 0x0000000000401354\n   23 | ------ IMark(0x401354, 4, 0) ------\n   24 | t20 = Add64(t9,0xfffffffffffffff8)\n   25 | t6 = LDle:I64(t20)\n   26 | PUT(cc_op) = 0x0000000000000008\n   27 | PUT(cc_dep1) = t19\n   28 | PUT(cc_dep2) = t6\n   29 | PUT(cc_ndep) = 0x0000000000000000\n   30 | PUT(rip) = 0x0000000000401358\n   31 | ------ IMark(0x401358, 6, 0) ------\n   32 | t29 = CmpLT64U(t19,t6)\n   33 | t28 = 1Uto64(t29)\n   34 | t27 = t28\n   35 | t30 = 64to1(t27)\n   36 | t22 = t30\n   37 | if (t22) { PUT(rip) = 0x40135e; Ijk_Boring }\n   NEXT: PUT(rip) = 0x0000000000401383; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199248,
+                  "size": 14,
+                  "instruction_count": 3,
+                  "instructions": [
+                    {
+                      "address": 4199248,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199252,
+                      "mnemonic": "cmp",
+                      "op_str": "rax, qword ptr [rbp - 8]",
+                      "bytes": "483b45f8"
+                    },
+                    {
+                      "address": 4199256,
+                      "mnemonic": "jae",
+                      "op_str": "0x401383",
+                      "bytes": "0f8325000000"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I1 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I1 t18:Ity_I1\n\n   00 | ------ IMark(0x401350, 4, 0) ------\n   01 | t6 = GET:I64(rbp)\n   02 | t5 = Add64(t6,0xfffffffffffffff0)\n   03 | t7 = LDle:I64(t5)\n   04 | PUT(rax) = t7\n   05 | PUT(rip) = 0x0000000000401354\n   06 | ------ IMark(0x401354, 4, 0) ------\n   07 | t8 = Add64(t6,0xfffffffffffffff8)\n   08 | t2 = LDle:I64(t8)\n   09 | PUT(cc_op) = 0x0000000000000008\n   10 | PUT(cc_dep1) = t7\n   11 | PUT(cc_dep2) = t2\n   12 | PUT(cc_ndep) = 0x0000000000000000\n   13 | PUT(rip) = 0x0000000000401358\n   14 | ------ IMark(0x401358, 6, 0) ------\n   15 | t17 = CmpLT64U(t7,t2)\n   16 | t16 = 1Uto64(t17)\n   17 | t15 = t16\n   18 | t18 = 64to1(t15)\n   19 | t10 = t18\n   20 | if (t10) { PUT(rip) = 0x40135e; Ijk_Boring }\n   NEXT: PUT(rip) = 0x0000000000401383; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199262,
+                  "size": 37,
+                  "instruction_count": 9,
+                  "instructions": [
+                    {
+                      "address": 4199262,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199266,
+                      "mnemonic": "mov",
+                      "op_str": "dl, al",
+                      "bytes": "88c2"
+                    },
+                    {
+                      "address": 4199268,
+                      "mnemonic": "mov",
+                      "op_str": "rcx, qword ptr [rbp - 0x10]",
+                      "bytes": "488b4df0"
+                    },
+                    {
+                      "address": 4199272,
+                      "mnemonic": "lea",
+                      "op_str": "rax, [rip + 0x20b1]",
+                      "bytes": "488d05b1200000"
+                    },
+                    {
+                      "address": 4199279,
+                      "mnemonic": "mov",
+                      "op_str": "byte ptr [rax + rcx], dl",
+                      "bytes": "881408"
+                    },
+                    {
+                      "address": 4199282,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199286,
+                      "mnemonic": "add",
+                      "op_str": "rax, 1",
+                      "bytes": "4883c001"
+                    },
+                    {
+                      "address": 4199290,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 0x10], rax",
+                      "bytes": "488945f0"
+                    },
+                    {
+                      "address": 4199294,
+                      "mnemonic": "jmp",
+                      "op_str": "0x401350",
+                      "bytes": "e9cdffffff"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403420,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199299,
+                  "size": 2,
+                  "instruction_count": 2,
+                  "instructions": [
+                    {
+                      "address": 4199299,
+                      "mnemonic": "pop",
+                      "op_str": "rbp",
+                      "bytes": "5d"
+                    },
+                    {
+                      "address": 4199300,
+                      "mnemonic": "ret",
+                      "op_str": "",
+                      "bytes": "c3"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64\n\n   00 | ------ IMark(0x401383, 1, 0) ------\n   01 | t1 = GET:I64(rsp)\n   02 | t0 = LDle:I64(t1)\n   03 | t5 = Add64(t1,0x0000000000000008)\n   04 | PUT(rsp) = t5\n   05 | PUT(rbp) = t0\n   06 | PUT(rip) = 0x0000000000401384\n   07 | ------ IMark(0x401384, 1, 0) ------\n   08 | t3 = LDle:I64(t5)\n   09 | t4 = Add64(t5,0x0000000000000008)\n   10 | PUT(rsp) = t4\n   11 | t6 = Sub64(t4,0x0000000000000080)\n   12 | ====== AbiHint(0xt6, 128, t3) ======\n   NEXT: PUT(rip) = t3; Ijk_Ret\n}"
+                }
+              ],
+              "calls": [],
+              "vex_block_count": 4
+            },
+            {
+              "name": "sub_401385",
+              "address": 4199301,
+              "size": 11,
+              "is_simprocedure": false,
+              "blocks": [
+                {
+                  "address": 4199301,
+                  "size": 32,
+                  "instruction_count": 7,
+                  "instructions": [
+                    {
+                      "address": 4199301,
+                      "mnemonic": "nop",
+                      "op_str": "word ptr cs:[rax + rax]",
+                      "bytes": "66662e0f1f840000000000"
+                    },
+                    {
+                      "address": 4199312,
+                      "mnemonic": "push",
+                      "op_str": "rbp",
+                      "bytes": "55"
+                    },
+                    {
+                      "address": 4199313,
+                      "mnemonic": "mov",
+                      "op_str": "rbp, rsp",
+                      "bytes": "4889e5"
+                    },
+                    {
+                      "address": 4199316,
+                      "mnemonic": "sub",
+                      "op_str": "rsp, 0x10",
+                      "bytes": "4883ec10"
+                    },
+                    {
+                      "address": 4199320,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 8], rdi",
+                      "bytes": "48897df8"
+                    },
+                    {
+                      "address": 4199324,
+                      "mnemonic": "mov",
+                      "op_str": "rdi, qword ptr [rbp - 8]",
+                      "bytes": "488b7df8"
+                    },
+                    {
+                      "address": 4199328,
+                      "mnemonic": "call",
+                      "op_str": "0x401340",
+                      "bytes": "e89bffffff"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I64 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64\n\n   00 | ------ IMark(0x401385, 11, 0) ------\n   01 | PUT(rip) = 0x0000000000401390\n   02 | ------ IMark(0x401390, 1, 0) ------\n   03 | t1 = GET:I64(rbp)\n   04 | t16 = GET:I64(rsp)\n   05 | t15 = Sub64(t16,0x0000000000000008)\n   06 | PUT(rsp) = t15\n   07 | STle(t15) = t1\n   08 | ------ IMark(0x401391, 3, 0) ------\n   09 | PUT(rbp) = t15\n   10 | ------ IMark(0x401394, 4, 0) ------\n   11 | t3 = Sub64(t15,0x0000000000000010)\n   12 | PUT(cc_op) = 0x0000000000000008\n   13 | PUT(cc_dep1) = t15\n   14 | PUT(cc_dep2) = 0x0000000000000010\n   15 | PUT(cc_ndep) = 0x0000000000000000\n   16 | PUT(rsp) = t3\n   17 | PUT(rip) = 0x0000000000401398\n   18 | ------ IMark(0x401398, 4, 0) ------\n   19 | t18 = Add64(t15,0xfffffffffffffff8)\n   20 | t20 = GET:I64(rdi)\n   21 | STle(t18) = t20\n   22 | PUT(rip) = 0x000000000040139c\n   23 | ------ IMark(0x40139c, 4, 0) ------\n   24 | t21 = Add64(t15,0xfffffffffffffff8)\n   25 | t23 = LDle:I64(t21)\n   26 | PUT(rdi) = t23\n   27 | PUT(rip) = 0x00000000004013a0\n   28 | ------ IMark(0x4013a0, 5, 0) ------\n   29 | t24 = Sub64(t3,0x0000000000000008)\n   30 | PUT(rsp) = t24\n   31 | STle(t24) = 0x00000000004013a5\n   32 | t26 = Sub64(t24,0x0000000000000080)\n   33 | ====== AbiHint(0xt26, 128, 0x0000000000401340) ======\n   NEXT: PUT(rip) = 0x0000000000401340; Ijk_Call\n}"
+                }
+              ],
+              "calls": [],
+              "vex_block_count": 1
+            },
+            {
+              "name": "transfer",
+              "address": 4199312,
+              "size": 29,
+              "is_simprocedure": false,
+              "blocks": [
+                {
+                  "address": 4199312,
+                  "size": 21,
+                  "instruction_count": 6,
+                  "instructions": [
+                    {
+                      "address": 4199312,
+                      "mnemonic": "push",
+                      "op_str": "rbp",
+                      "bytes": "55"
+                    },
+                    {
+                      "address": 4199313,
+                      "mnemonic": "mov",
+                      "op_str": "rbp, rsp",
+                      "bytes": "4889e5"
+                    },
+                    {
+                      "address": 4199316,
+                      "mnemonic": "sub",
+                      "op_str": "rsp, 0x10",
+                      "bytes": "4883ec10"
+                    },
+                    {
+                      "address": 4199320,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 8], rdi",
+                      "bytes": "48897df8"
+                    },
+                    {
+                      "address": 4199324,
+                      "mnemonic": "mov",
+                      "op_str": "rdi, qword ptr [rbp - 8]",
+                      "bytes": "488b7df8"
+                    },
+                    {
+                      "address": 4199328,
+                      "mnemonic": "call",
+                      "op_str": "0x401340",
+                      "bytes": "e89bffffff"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64\n\n   00 | ------ IMark(0x401390, 1, 0) ------\n   01 | t0 = GET:I64(rbp)\n   02 | t10 = GET:I64(rsp)\n   03 | t9 = Sub64(t10,0x0000000000000008)\n   04 | PUT(rsp) = t9\n   05 | STle(t9) = t0\n   06 | ------ IMark(0x401391, 3, 0) ------\n   07 | PUT(rbp) = t9\n   08 | ------ IMark(0x401394, 4, 0) ------\n   09 | t2 = Sub64(t9,0x0000000000000010)\n   10 | PUT(cc_op) = 0x0000000000000008\n   11 | PUT(cc_dep1) = t9\n   12 | PUT(cc_dep2) = 0x0000000000000010\n   13 | PUT(cc_ndep) = 0x0000000000000000\n   14 | PUT(rsp) = t2\n   15 | PUT(rip) = 0x0000000000401398\n   16 | ------ IMark(0x401398, 4, 0) ------\n   17 | t12 = Add64(t9,0xfffffffffffffff8)\n   18 | t14 = GET:I64(rdi)\n   19 | STle(t12) = t14\n   20 | PUT(rip) = 0x000000000040139c\n   21 | ------ IMark(0x40139c, 4, 0) ------\n   22 | t15 = Add64(t9,0xfffffffffffffff8)\n   23 | t17 = LDle:I64(t15)\n   24 | PUT(rdi) = t17\n   25 | PUT(rip) = 0x00000000004013a0\n   26 | ------ IMark(0x4013a0, 5, 0) ------\n   27 | t18 = Sub64(t2,0x0000000000000008)\n   28 | PUT(rsp) = t18\n   29 | STle(t18) = 0x00000000004013a5\n   30 | t20 = Sub64(t18,0x0000000000000080)\n   31 | ====== AbiHint(0xt20, 128, 0x0000000000401340) ======\n   NEXT: PUT(rip) = 0x0000000000401340; Ijk_Call\n}"
+                },
+                {
+                  "address": 4199333,
+                  "size": 8,
+                  "instruction_count": 4,
+                  "instructions": [
+                    {
+                      "address": 4199333,
+                      "mnemonic": "xor",
+                      "op_str": "eax, eax",
+                      "bytes": "31c0"
+                    },
+                    {
+                      "address": 4199335,
+                      "mnemonic": "add",
+                      "op_str": "rsp, 0x10",
+                      "bytes": "4883c410"
+                    },
+                    {
+                      "address": 4199339,
+                      "mnemonic": "pop",
+                      "op_str": "rbp",
+                      "bytes": "5d"
+                    },
+                    {
+                      "address": 4199340,
+                      "mnemonic": "ret",
+                      "op_str": "",
+                      "bytes": "c3"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I32 t1:Ity_I32 t2:Ity_I32 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I32 t13:Ity_I64 t14:Ity_I32 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64\n\n   00 | ------ IMark(0x4013a5, 2, 0) ------\n   01 | PUT(rax) = 0x0000000000000000\n   02 | ------ IMark(0x4013a7, 4, 0) ------\n   03 | t5 = GET:I64(rsp)\n   04 | t3 = Add64(t5,0x0000000000000010)\n   05 | PUT(cc_op) = 0x0000000000000004\n   06 | PUT(cc_dep1) = t5\n   07 | PUT(cc_dep2) = 0x0000000000000010\n   08 | PUT(cc_ndep) = 0x0000000000000000\n   09 | PUT(rsp) = t3\n   10 | PUT(rip) = 0x00000000004013ab\n   11 | ------ IMark(0x4013ab, 1, 0) ------\n   12 | t6 = LDle:I64(t3)\n   13 | t18 = Add64(t3,0x0000000000000008)\n   14 | PUT(rsp) = t18\n   15 | PUT(rbp) = t6\n   16 | PUT(rip) = 0x00000000004013ac\n   17 | ------ IMark(0x4013ac, 1, 0) ------\n   18 | t9 = LDle:I64(t18)\n   19 | t10 = Add64(t18,0x0000000000000008)\n   20 | PUT(rsp) = t10\n   21 | t19 = Sub64(t10,0x0000000000000080)\n   22 | ====== AbiHint(0xt19, 128, t9) ======\n   NEXT: PUT(rip) = t9; Ijk_Ret\n}"
+                }
+              ],
+              "calls": [
+                {
+                  "address": 4199312,
+                  "target": 4199232,
+                  "name": "sensitive_sink"
+                }
+              ],
+              "vex_block_count": 2
+            }
+          ],
+          "capabilities": {
+            "metadata": true,
+            "cfg": true,
+            "vex": true,
+            "symbols": false
+          },
+          "warnings": [],
+          "errors": []
+        }
+      },
+      "patched": {
+        "sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "size_bytes": 4328,
+        "elf": {
+          "file_format": "ELF64",
+          "architecture": "x86-64",
+          "endianness": "little",
+          "object_type": "ET_DYN shared object",
+          "os_abi": 0,
+          "entry_point": 0,
+          "program_headers": 9,
+          "load_segments": 4,
+          "dynamic_segment": true,
+          "sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+          "size_bytes": 4328
+        },
+        "analysis": {
+          "metadata": {
+            "path": "patched.elf",
+            "sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+            "size_bytes": 4328,
+            "file_format": "ELF64",
+            "architecture": "x86-64",
+            "endianness": "little",
+            "image_base": 0,
+            "entry_point": 0,
+            "build_id": null,
+            "symbols_available": false,
+            "sections": [],
+            "warnings": [
+              "ELF section/symbol and build-id extraction is not implemented by the stdlib parser"
+            ]
+          },
+          "analyzer": "angr",
+          "analyzer_version": "10.0.4",
+          "functions": [
+            {
+              "name": "sensitive_sink",
+              "address": 4199232,
+              "size": 69,
+              "is_simprocedure": false,
+              "blocks": [
+                {
+                  "address": 4199232,
+                  "size": 30,
+                  "instruction_count": 7,
+                  "instructions": [
+                    {
+                      "address": 4199232,
+                      "mnemonic": "push",
+                      "op_str": "rbp",
+                      "bytes": "55"
+                    },
+                    {
+                      "address": 4199233,
+                      "mnemonic": "mov",
+                      "op_str": "rbp, rsp",
+                      "bytes": "4889e5"
+                    },
+                    {
+                      "address": 4199236,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 8], rdi",
+                      "bytes": "48897df8"
+                    },
+                    {
+                      "address": 4199240,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 0x10], 0",
+                      "bytes": "48c745f000000000"
+                    },
+                    {
+                      "address": 4199248,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199252,
+                      "mnemonic": "cmp",
+                      "op_str": "rax, qword ptr [rbp - 8]",
+                      "bytes": "483b45f8"
+                    },
+                    {
+                      "address": 4199256,
+                      "mnemonic": "jae",
+                      "op_str": "0x401383",
+                      "bytes": "0f8325000000"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I64 t22:Ity_I1 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64 t29:Ity_I1 t30:Ity_I1\n\n   00 | ------ IMark(0x401340, 1, 0) ------\n   01 | t0 = GET:I64(rbp)\n   02 | t10 = GET:I64(rsp)\n   03 | t9 = Sub64(t10,0x0000000000000008)\n   04 | PUT(rsp) = t9\n   05 | STle(t9) = t0\n   06 | ------ IMark(0x401341, 3, 0) ------\n   07 | PUT(rbp) = t9\n   08 | PUT(rip) = 0x0000000000401344\n   09 | ------ IMark(0x401344, 4, 0) ------\n   10 | t12 = Add64(t9,0xfffffffffffffff8)\n   11 | t14 = GET:I64(rdi)\n   12 | STle(t12) = t14\n   13 | PUT(rip) = 0x0000000000401348\n   14 | ------ IMark(0x401348, 8, 0) ------\n   15 | t15 = Add64(t9,0xfffffffffffffff0)\n   16 | STle(t15) = 0x0000000000000000\n   17 | PUT(rip) = 0x0000000000401350\n   18 | ------ IMark(0x401350, 4, 0) ------\n   19 | t17 = Add64(t9,0xfffffffffffffff0)\n   20 | t19 = LDle:I64(t17)\n   21 | PUT(rax) = t19\n   22 | PUT(rip) = 0x0000000000401354\n   23 | ------ IMark(0x401354, 4, 0) ------\n   24 | t20 = Add64(t9,0xfffffffffffffff8)\n   25 | t6 = LDle:I64(t20)\n   26 | PUT(cc_op) = 0x0000000000000008\n   27 | PUT(cc_dep1) = t19\n   28 | PUT(cc_dep2) = t6\n   29 | PUT(cc_ndep) = 0x0000000000000000\n   30 | PUT(rip) = 0x0000000000401358\n   31 | ------ IMark(0x401358, 6, 0) ------\n   32 | t29 = CmpLT64U(t19,t6)\n   33 | t28 = 1Uto64(t29)\n   34 | t27 = t28\n   35 | t30 = 64to1(t27)\n   36 | t22 = t30\n   37 | if (t22) { PUT(rip) = 0x40135e; Ijk_Boring }\n   NEXT: PUT(rip) = 0x0000000000401383; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199248,
+                  "size": 14,
+                  "instruction_count": 3,
+                  "instructions": [
+                    {
+                      "address": 4199248,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199252,
+                      "mnemonic": "cmp",
+                      "op_str": "rax, qword ptr [rbp - 8]",
+                      "bytes": "483b45f8"
+                    },
+                    {
+                      "address": 4199256,
+                      "mnemonic": "jae",
+                      "op_str": "0x401383",
+                      "bytes": "0f8325000000"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I1 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I1 t18:Ity_I1\n\n   00 | ------ IMark(0x401350, 4, 0) ------\n   01 | t6 = GET:I64(rbp)\n   02 | t5 = Add64(t6,0xfffffffffffffff0)\n   03 | t7 = LDle:I64(t5)\n   04 | PUT(rax) = t7\n   05 | PUT(rip) = 0x0000000000401354\n   06 | ------ IMark(0x401354, 4, 0) ------\n   07 | t8 = Add64(t6,0xfffffffffffffff8)\n   08 | t2 = LDle:I64(t8)\n   09 | PUT(cc_op) = 0x0000000000000008\n   10 | PUT(cc_dep1) = t7\n   11 | PUT(cc_dep2) = t2\n   12 | PUT(cc_ndep) = 0x0000000000000000\n   13 | PUT(rip) = 0x0000000000401358\n   14 | ------ IMark(0x401358, 6, 0) ------\n   15 | t17 = CmpLT64U(t7,t2)\n   16 | t16 = 1Uto64(t17)\n   17 | t15 = t16\n   18 | t18 = 64to1(t15)\n   19 | t10 = t18\n   20 | if (t10) { PUT(rip) = 0x40135e; Ijk_Boring }\n   NEXT: PUT(rip) = 0x0000000000401383; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199262,
+                  "size": 37,
+                  "instruction_count": 9,
+                  "instructions": [
+                    {
+                      "address": 4199262,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199266,
+                      "mnemonic": "mov",
+                      "op_str": "dl, al",
+                      "bytes": "88c2"
+                    },
+                    {
+                      "address": 4199268,
+                      "mnemonic": "mov",
+                      "op_str": "rcx, qword ptr [rbp - 0x10]",
+                      "bytes": "488b4df0"
+                    },
+                    {
+                      "address": 4199272,
+                      "mnemonic": "lea",
+                      "op_str": "rax, [rip + 0x20d1]",
+                      "bytes": "488d05d1200000"
+                    },
+                    {
+                      "address": 4199279,
+                      "mnemonic": "mov",
+                      "op_str": "byte ptr [rax + rcx], dl",
+                      "bytes": "881408"
+                    },
+                    {
+                      "address": 4199282,
+                      "mnemonic": "mov",
+                      "op_str": "rax, qword ptr [rbp - 0x10]",
+                      "bytes": "488b45f0"
+                    },
+                    {
+                      "address": 4199286,
+                      "mnemonic": "add",
+                      "op_str": "rax, 1",
+                      "bytes": "4883c001"
+                    },
+                    {
+                      "address": 4199290,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 0x10], rax",
+                      "bytes": "488945f0"
+                    },
+                    {
+                      "address": 4199294,
+                      "mnemonic": "jmp",
+                      "op_str": "0x401350",
+                      "bytes": "e9cdffffff"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403440,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199299,
+                  "size": 2,
+                  "instruction_count": 2,
+                  "instructions": [
+                    {
+                      "address": 4199299,
+                      "mnemonic": "pop",
+                      "op_str": "rbp",
+                      "bytes": "5d"
+                    },
+                    {
+                      "address": 4199300,
+                      "mnemonic": "ret",
+                      "op_str": "",
+                      "bytes": "c3"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64\n\n   00 | ------ IMark(0x401383, 1, 0) ------\n   01 | t1 = GET:I64(rsp)\n   02 | t0 = LDle:I64(t1)\n   03 | t5 = Add64(t1,0x0000000000000008)\n   04 | PUT(rsp) = t5\n   05 | PUT(rbp) = t0\n   06 | PUT(rip) = 0x0000000000401384\n   07 | ------ IMark(0x401384, 1, 0) ------\n   08 | t3 = LDle:I64(t5)\n   09 | t4 = Add64(t5,0x0000000000000008)\n   10 | PUT(rsp) = t4\n   11 | t6 = Sub64(t4,0x0000000000000080)\n   12 | ====== AbiHint(0xt6, 128, t3) ======\n   NEXT: PUT(rip) = t3; Ijk_Ret\n}"
+                }
+              ],
+              "calls": [],
+              "vex_block_count": 4
+            },
+            {
+              "name": "sub_401385",
+              "address": 4199301,
+              "size": 11,
+              "is_simprocedure": false,
+              "blocks": [
+                {
+                  "address": 4199301,
+                  "size": 34,
+                  "instruction_count": 7,
+                  "instructions": [
+                    {
+                      "address": 4199301,
+                      "mnemonic": "nop",
+                      "op_str": "word ptr cs:[rax + rax]",
+                      "bytes": "66662e0f1f840000000000"
+                    },
+                    {
+                      "address": 4199312,
+                      "mnemonic": "push",
+                      "op_str": "rbp",
+                      "bytes": "55"
+                    },
+                    {
+                      "address": 4199313,
+                      "mnemonic": "mov",
+                      "op_str": "rbp, rsp",
+                      "bytes": "4889e5"
+                    },
+                    {
+                      "address": 4199316,
+                      "mnemonic": "sub",
+                      "op_str": "rsp, 0x10",
+                      "bytes": "4883ec10"
+                    },
+                    {
+                      "address": 4199320,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 0x10], rdi",
+                      "bytes": "48897df0"
+                    },
+                    {
+                      "address": 4199324,
+                      "mnemonic": "cmp",
+                      "op_str": "qword ptr [rbp - 0x10], 0x10",
+                      "bytes": "48837df010"
+                    },
+                    {
+                      "address": 4199329,
+                      "mnemonic": "jbe",
+                      "op_str": "0x4013b3",
+                      "bytes": "0f860c000000"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I64 t22:Ity_I64 t23:Ity_I64 t24:Ity_I1 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64 t29:Ity_I64 t30:Ity_I64 t31:Ity_I1 t32:Ity_I1\n\n   00 | ------ IMark(0x401385, 11, 0) ------\n   01 | PUT(rip) = 0x0000000000401390\n   02 | ------ IMark(0x401390, 1, 0) ------\n   03 | t1 = GET:I64(rbp)\n   04 | t17 = GET:I64(rsp)\n   05 | t16 = Sub64(t17,0x0000000000000008)\n   06 | PUT(rsp) = t16\n   07 | STle(t16) = t1\n   08 | ------ IMark(0x401391, 3, 0) ------\n   09 | PUT(rbp) = t16\n   10 | ------ IMark(0x401394, 4, 0) ------\n   11 | t3 = Sub64(t16,0x0000000000000010)\n   12 | PUT(rsp) = t3\n   13 | PUT(rip) = 0x0000000000401398\n   14 | ------ IMark(0x401398, 4, 0) ------\n   15 | t19 = Add64(t16,0xfffffffffffffff0)\n   16 | t21 = GET:I64(rdi)\n   17 | STle(t19) = t21\n   18 | PUT(rip) = 0x000000000040139c\n   19 | ------ IMark(0x40139c, 5, 0) ------\n   20 | t22 = Add64(t16,0xfffffffffffffff0)\n   21 | t9 = LDle:I64(t22)\n   22 | PUT(cc_op) = 0x0000000000000008\n   23 | PUT(cc_dep1) = t9\n   24 | PUT(cc_dep2) = 0x0000000000000010\n   25 | PUT(cc_ndep) = 0x0000000000000000\n   26 | PUT(rip) = 0x00000000004013a1\n   27 | ------ IMark(0x4013a1, 6, 0) ------\n   28 | t31 = CmpLE64U(t9,0x0000000000000010)\n   29 | t30 = 1Uto64(t31)\n   30 | t29 = t30\n   31 | t32 = 64to1(t29)\n   32 | t24 = t32\n   33 | if (t24) { PUT(rip) = 0x4013b3; Ijk_Boring }\n   NEXT: PUT(rip) = 0x00000000004013a7; Ijk_Boring\n}"
+                }
+              ],
+              "calls": [],
+              "vex_block_count": 1
+            },
+            {
+              "name": "transfer",
+              "address": 4199312,
+              "size": 60,
+              "is_simprocedure": false,
+              "blocks": [
+                {
+                  "address": 4199312,
+                  "size": 23,
+                  "instruction_count": 6,
+                  "instructions": [
+                    {
+                      "address": 4199312,
+                      "mnemonic": "push",
+                      "op_str": "rbp",
+                      "bytes": "55"
+                    },
+                    {
+                      "address": 4199313,
+                      "mnemonic": "mov",
+                      "op_str": "rbp, rsp",
+                      "bytes": "4889e5"
+                    },
+                    {
+                      "address": 4199316,
+                      "mnemonic": "sub",
+                      "op_str": "rsp, 0x10",
+                      "bytes": "4883ec10"
+                    },
+                    {
+                      "address": 4199320,
+                      "mnemonic": "mov",
+                      "op_str": "qword ptr [rbp - 0x10], rdi",
+                      "bytes": "48897df0"
+                    },
+                    {
+                      "address": 4199324,
+                      "mnemonic": "cmp",
+                      "op_str": "qword ptr [rbp - 0x10], 0x10",
+                      "bytes": "48837df010"
+                    },
+                    {
+                      "address": 4199329,
+                      "mnemonic": "jbe",
+                      "op_str": "0x4013b3",
+                      "bytes": "0f860c000000"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I1 t19:Ity_I64 t20:Ity_I64 t21:Ity_I64 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I1 t26:Ity_I1\n\n   00 | ------ IMark(0x401390, 1, 0) ------\n   01 | t0 = GET:I64(rbp)\n   02 | t11 = GET:I64(rsp)\n   03 | t10 = Sub64(t11,0x0000000000000008)\n   04 | PUT(rsp) = t10\n   05 | STle(t10) = t0\n   06 | ------ IMark(0x401391, 3, 0) ------\n   07 | PUT(rbp) = t10\n   08 | ------ IMark(0x401394, 4, 0) ------\n   09 | t2 = Sub64(t10,0x0000000000000010)\n   10 | PUT(rsp) = t2\n   11 | PUT(rip) = 0x0000000000401398\n   12 | ------ IMark(0x401398, 4, 0) ------\n   13 | t13 = Add64(t10,0xfffffffffffffff0)\n   14 | t15 = GET:I64(rdi)\n   15 | STle(t13) = t15\n   16 | PUT(rip) = 0x000000000040139c\n   17 | ------ IMark(0x40139c, 5, 0) ------\n   18 | t16 = Add64(t10,0xfffffffffffffff0)\n   19 | t8 = LDle:I64(t16)\n   20 | PUT(cc_op) = 0x0000000000000008\n   21 | PUT(cc_dep1) = t8\n   22 | PUT(cc_dep2) = 0x0000000000000010\n   23 | PUT(cc_ndep) = 0x0000000000000000\n   24 | PUT(rip) = 0x00000000004013a1\n   25 | ------ IMark(0x4013a1, 6, 0) ------\n   26 | t25 = CmpLE64U(t8,0x0000000000000010)\n   27 | t24 = 1Uto64(t25)\n   28 | t23 = t24\n   29 | t26 = 64to1(t23)\n   30 | t18 = t26\n   31 | if (t18) { PUT(rip) = 0x4013b3; Ijk_Boring }\n   NEXT: PUT(rip) = 0x00000000004013a7; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199335,
+                  "size": 12,
+                  "instruction_count": 2,
+                  "instructions": [
+                    {
+                      "address": 4199335,
+                      "mnemonic": "mov",
+                      "op_str": "dword ptr [rbp - 4], 0xffffffff",
+                      "bytes": "c745fcffffffff"
+                    },
+                    {
+                      "address": 4199342,
+                      "mnemonic": "jmp",
+                      "op_str": "0x4013c3",
+                      "bytes": "e910000000"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64\n\n   00 | ------ IMark(0x4013a7, 7, 0) ------\n   01 | t2 = GET:I64(rbp)\n   02 | t1 = Add64(t2,0xfffffffffffffffc)\n   03 | STle(t1) = 0xffffffff\n   04 | ------ IMark(0x4013ae, 5, 0) ------\n   NEXT: PUT(rip) = 0x00000000004013c3; Ijk_Boring\n}"
+                },
+                {
+                  "address": 4199347,
+                  "size": 9,
+                  "instruction_count": 2,
+                  "instructions": [
+                    {
+                      "address": 4199347,
+                      "mnemonic": "mov",
+                      "op_str": "rdi, qword ptr [rbp - 0x10]",
+                      "bytes": "488b7df0"
+                    },
+                    {
+                      "address": 4199351,
+                      "mnemonic": "call",
+                      "op_str": "0x401340",
+                      "bytes": "e884ffffff"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64\n\n   00 | ------ IMark(0x4013b3, 4, 0) ------\n   01 | t4 = GET:I64(rbp)\n   02 | t3 = Add64(t4,0xfffffffffffffff0)\n   03 | t5 = LDle:I64(t3)\n   04 | PUT(rdi) = t5\n   05 | PUT(rip) = 0x00000000004013b7\n   06 | ------ IMark(0x4013b7, 5, 0) ------\n   07 | t7 = GET:I64(rsp)\n   08 | t6 = Sub64(t7,0x0000000000000008)\n   09 | PUT(rsp) = t6\n   10 | STle(t6) = 0x00000000004013bc\n   11 | t8 = Sub64(t6,0x0000000000000080)\n   12 | ====== AbiHint(0xt8, 128, 0x0000000000401340) ======\n   NEXT: PUT(rip) = 0x0000000000401340; Ijk_Call\n}"
+                },
+                {
+                  "address": 4199356,
+                  "size": 16,
+                  "instruction_count": 5,
+                  "instructions": [
+                    {
+                      "address": 4199356,
+                      "mnemonic": "mov",
+                      "op_str": "dword ptr [rbp - 4], 0",
+                      "bytes": "c745fc00000000"
+                    },
+                    {
+                      "address": 4199363,
+                      "mnemonic": "mov",
+                      "op_str": "eax, dword ptr [rbp - 4]",
+                      "bytes": "8b45fc"
+                    },
+                    {
+                      "address": 4199366,
+                      "mnemonic": "add",
+                      "op_str": "rsp, 0x10",
+                      "bytes": "4883c410"
+                    },
+                    {
+                      "address": 4199370,
+                      "mnemonic": "pop",
+                      "op_str": "rbp",
+                      "bytes": "5d"
+                    },
+                    {
+                      "address": 4199371,
+                      "mnemonic": "ret",
+                      "op_str": "",
+                      "bytes": "c3"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I32 t16:Ity_I64 t17:Ity_I64\n\n   00 | ------ IMark(0x4013bc, 7, 0) ------\n   01 | t11 = GET:I64(rbp)\n   02 | t10 = Add64(t11,0xfffffffffffffffc)\n   03 | STle(t10) = 0x00000000\n   04 | PUT(rip) = 0x00000000004013c3\n   05 | ------ IMark(0x4013c3, 3, 0) ------\n   06 | t12 = Add64(t11,0xfffffffffffffffc)\n   07 | t15 = LDle:I32(t12)\n   08 | t14 = 32Uto64(t15)\n   09 | PUT(rax) = t14\n   10 | ------ IMark(0x4013c6, 4, 0) ------\n   11 | t4 = GET:I64(rsp)\n   12 | t2 = Add64(t4,0x0000000000000010)\n   13 | PUT(cc_op) = 0x0000000000000004\n   14 | PUT(cc_dep1) = t4\n   15 | PUT(cc_dep2) = 0x0000000000000010\n   16 | PUT(cc_ndep) = 0x0000000000000000\n   17 | PUT(rsp) = t2\n   18 | PUT(rip) = 0x00000000004013ca\n   19 | ------ IMark(0x4013ca, 1, 0) ------\n   20 | t5 = LDle:I64(t2)\n   21 | t16 = Add64(t2,0x0000000000000008)\n   22 | PUT(rsp) = t16\n   23 | PUT(rbp) = t5\n   24 | PUT(rip) = 0x00000000004013cb\n   25 | ------ IMark(0x4013cb, 1, 0) ------\n   26 | t8 = LDle:I64(t16)\n   27 | t9 = Add64(t16,0x0000000000000008)\n   28 | PUT(rsp) = t9\n   29 | t17 = Sub64(t9,0x0000000000000080)\n   30 | ====== AbiHint(0xt17, 128, t8) ======\n   NEXT: PUT(rip) = t8; Ijk_Ret\n}"
+                },
+                {
+                  "address": 4199363,
+                  "size": 9,
+                  "instruction_count": 4,
+                  "instructions": [
+                    {
+                      "address": 4199363,
+                      "mnemonic": "mov",
+                      "op_str": "eax, dword ptr [rbp - 4]",
+                      "bytes": "8b45fc"
+                    },
+                    {
+                      "address": 4199366,
+                      "mnemonic": "add",
+                      "op_str": "rsp, 0x10",
+                      "bytes": "4883c410"
+                    },
+                    {
+                      "address": 4199370,
+                      "mnemonic": "pop",
+                      "op_str": "rbp",
+                      "bytes": "5d"
+                    },
+                    {
+                      "address": 4199371,
+                      "mnemonic": "ret",
+                      "op_str": "",
+                      "bytes": "c3"
+                    }
+                  ],
+                  "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I32 t13:Ity_I64 t14:Ity_I64\n\n   00 | ------ IMark(0x4013c3, 3, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffffc)\n   03 | t12 = LDle:I32(t9)\n   04 | t11 = 32Uto64(t12)\n   05 | PUT(rax) = t11\n   06 | ------ IMark(0x4013c6, 4, 0) ------\n   07 | t3 = GET:I64(rsp)\n   08 | t1 = Add64(t3,0x0000000000000010)\n   09 | PUT(cc_op) = 0x0000000000000004\n   10 | PUT(cc_dep1) = t3\n   11 | PUT(cc_dep2) = 0x0000000000000010\n   12 | PUT(cc_ndep) = 0x0000000000000000\n   13 | PUT(rsp) = t1\n   14 | PUT(rip) = 0x00000000004013ca\n   15 | ------ IMark(0x4013ca, 1, 0) ------\n   16 | t4 = LDle:I64(t1)\n   17 | t13 = Add64(t1,0x0000000000000008)\n   18 | PUT(rsp) = t13\n   19 | PUT(rbp) = t4\n   20 | PUT(rip) = 0x00000000004013cb\n   21 | ------ IMark(0x4013cb, 1, 0) ------\n   22 | t7 = LDle:I64(t13)\n   23 | t8 = Add64(t13,0x0000000000000008)\n   24 | PUT(rsp) = t8\n   25 | t14 = Sub64(t8,0x0000000000000080)\n   26 | ====== AbiHint(0xt14, 128, t7) ======\n   NEXT: PUT(rip) = t7; Ijk_Ret\n}"
+                }
+              ],
+              "calls": [
+                {
+                  "address": 4199347,
+                  "target": 4199232,
+                  "name": "sensitive_sink"
+                }
+              ],
+              "vex_block_count": 5
+            }
+          ],
+          "capabilities": {
+            "metadata": true,
+            "cfg": true,
+            "vex": true,
+            "symbols": false
+          },
+          "warnings": [],
+          "errors": []
+        }
+      }
+    },
+    "comparison": {
+      "schema_version": "1.0",
+      "vulnerable_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+      "patched_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+      "matching_policy": "unique exact symbol name only",
+      "matches": [
+        {
+          "name": "sensitive_sink",
+          "classification": "symbol_supported",
+          "vulnerable_address": 4199232,
+          "patched_address": 4199232,
+          "vulnerable_cfg_blocks": 4,
+          "patched_cfg_blocks": 4,
+          "vulnerable_call_targets": {},
+          "patched_call_targets": {},
+          "evidence": [],
+          "evidence_scope": "CFG and recovered call-target deltas; no semantic equivalence claim"
+        },
+        {
+          "name": "sub_401385",
+          "classification": "symbol_supported",
+          "vulnerable_address": 4199301,
+          "patched_address": 4199301,
+          "vulnerable_cfg_blocks": 1,
+          "patched_cfg_blocks": 1,
+          "vulnerable_call_targets": {},
+          "patched_call_targets": {},
+          "evidence": [],
+          "evidence_scope": "CFG and recovered call-target deltas; no semantic equivalence claim"
+        },
+        {
+          "name": "transfer",
+          "classification": "symbol_supported",
+          "vulnerable_address": 4199312,
+          "patched_address": 4199312,
+          "vulnerable_cfg_blocks": 2,
+          "patched_cfg_blocks": 5,
+          "vulnerable_call_targets": {
+            "sensitive_sink": 1
+          },
+          "patched_call_targets": {
+            "sensitive_sink": 1
+          },
+          "evidence": [],
+          "evidence_scope": "CFG and recovered call-target deltas; no semantic equivalence claim"
+        }
+      ],
+      "unmatched_vulnerable": [],
+      "unmatched_patched": [],
+      "capability_limitations": [
+        "no stripped-function structural matcher",
+        "similarity is not equivalence"
+      ]
+    },
+    "inference": {
+      "selected": {
+        "function": "transfer",
+        "call": "sensitive_sink"
+      },
+      "attempts": [
+        {
+          "function": "transfer",
+          "call": "sensitive_sink",
+          "vulnerable": {
+            "status": "INFERRED",
+            "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+            "binary_format": "ELF64",
+            "architecture": "x86-64",
+            "function": "transfer",
+            "function_address": 4199312,
+            "sensitive_call": "sensitive_sink",
+            "sensitive_call_address": 4199232,
+            "capacity": 16,
+            "evidence_id": "vg-cap-ea0644ff6c56a4c91b1b",
+            "evidence": {
+              "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+              "binary_format": "ELF64",
+              "architecture": "x86-64",
+              "function": {
+                "name": "transfer",
+                "address": 4199312
+              },
+              "sensitive_function": {
+                "name": "sensitive_sink",
+                "address": 4199232
+              },
+              "call_site": {
+                "block_address": 4199312,
+                "instruction_address": 4199328,
+                "instruction": {
+                  "address": 4199328,
+                  "mnemonic": "call",
+                  "op_str": "0x401340",
+                  "bytes": "e89bffffff"
+                },
+                "target_function": {
+                  "name": "sensitive_sink",
+                  "address": 4199232
+                }
+              },
+              "sink_argument": {
+                "index": 0,
+                "abi_register": "rdi",
+                "width_bits": 64,
+                "stack_slot": "rbp-0x8"
+              },
+              "object_symbol": {
+                "name": "bounded_object",
+                "address": 4207648,
+                "size_bytes": 16,
+                "symbol_type": "STT_OBJECT"
+              },
+              "store_evidence": [
+                {
+                  "block_address": 4199262,
+                  "instruction_address": 4199279,
+                  "instruction": {
+                    "address": 4199279,
+                    "mnemonic": "mov",
+                    "op_str": "byte ptr [rax + rcx], dl",
+                    "bytes": "881408"
+                  },
+                  "store_statement": "STle(t17) = t21",
+                  "vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403420,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+                  "data_width_bits": 8
+                }
+              ],
+              "data_flow_relationship": {
+                "status": "PROVEN_SUPPORTED_PATTERN",
+                "argument_index": 0,
+                "argument_stack_slot": "rbp-0x8",
+                "counter_stack_slot": "rbp-0x10",
+                "loop_condition": "unsigned counter < sink_argument",
+                "initial_counter_value": 0,
+                "counter_step": 1,
+                "entry_argument_spill_statement": 12,
+                "entry_counter_init_statement": 16,
+                "store_width_bits": 8,
+                "store_block_address": 4199262,
+                "store_instruction": {
+                  "address": 4199279,
+                  "mnemonic": "mov",
+                  "op_str": "byte ptr [rax + rcx], dl",
+                  "bytes": "881408"
+                },
+                "store_address_vex": "STle(t17) = t21",
+                "store_vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403420,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+                "entry_guard": {
+                  "block_address": 4199232,
+                  "statement_index": 37,
+                  "branch_instruction": {
+                    "address": 4199256,
+                    "mnemonic": "jae",
+                    "op_str": "0x401383",
+                    "bytes": "0f8325000000"
+                  },
+                  "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                  "true_target": 4199262,
+                  "false_target": 4199299
+                },
+                "back_edge_target": 4199248,
+                "back_edge_guard": {
+                  "block_address": 4199248,
+                  "statement_index": 20,
+                  "branch_instruction": {
+                    "address": 4199256,
+                    "mnemonic": "jae",
+                    "op_str": "0x401383",
+                    "bytes": "0f8325000000"
+                  },
+                  "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                  "true_target": 4199262,
+                  "false_target": 4199299
+                },
+                "claim": "for every reached loop iteration, the one-byte object offset is in [0, sink_argument)"
+              },
+              "candidate_assessments": [],
+              "analysis": "CFGFast + VEX stack-slot, unsigned-loop, unit-stride, and byte-store pattern match"
+            },
+            "method": "ELF STT_OBJECT extent + VEX sink-loop argument/data-flow match",
+            "assumptions": [
+              "the ELF STT_OBJECT symbol size describes the allocated object extent",
+              "the recognized VEX loop is the complete write pattern for this sink function",
+              "the System V AMD64 first integer argument is the sink's size_t byte count",
+              "each recognized loop iteration writes exactly one byte at its zero-based index",
+              "this matcher does not prove alias safety or support indirect/dynamic allocations"
+            ],
+            "inferred": true,
+            "supplied": false,
+            "reason": null,
+            "argument_index": 0
+          },
+          "patched": {
+            "status": "INFERRED",
+            "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+            "binary_format": "ELF64",
+            "architecture": "x86-64",
+            "function": "transfer",
+            "function_address": 4199312,
+            "sensitive_call": "sensitive_sink",
+            "sensitive_call_address": 4199232,
+            "capacity": 16,
+            "evidence_id": "vg-cap-d29d68df696293c4da8b",
+            "evidence": {
+              "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+              "binary_format": "ELF64",
+              "architecture": "x86-64",
+              "function": {
+                "name": "transfer",
+                "address": 4199312
+              },
+              "sensitive_function": {
+                "name": "sensitive_sink",
+                "address": 4199232
+              },
+              "call_site": {
+                "block_address": 4199347,
+                "instruction_address": 4199351,
+                "instruction": {
+                  "address": 4199351,
+                  "mnemonic": "call",
+                  "op_str": "0x401340",
+                  "bytes": "e884ffffff"
+                },
+                "target_function": {
+                  "name": "sensitive_sink",
+                  "address": 4199232
+                }
+              },
+              "sink_argument": {
+                "index": 0,
+                "abi_register": "rdi",
+                "width_bits": 64,
+                "stack_slot": "rbp-0x8"
+              },
+              "object_symbol": {
+                "name": "bounded_object",
+                "address": 4207680,
+                "size_bytes": 16,
+                "symbol_type": "STT_OBJECT"
+              },
+              "store_evidence": [
+                {
+                  "block_address": 4199262,
+                  "instruction_address": 4199279,
+                  "instruction": {
+                    "address": 4199279,
+                    "mnemonic": "mov",
+                    "op_str": "byte ptr [rax + rcx], dl",
+                    "bytes": "881408"
+                  },
+                  "store_statement": "STle(t17) = t21",
+                  "vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403440,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+                  "data_width_bits": 8
+                }
+              ],
+              "data_flow_relationship": {
+                "status": "PROVEN_SUPPORTED_PATTERN",
+                "argument_index": 0,
+                "argument_stack_slot": "rbp-0x8",
+                "counter_stack_slot": "rbp-0x10",
+                "loop_condition": "unsigned counter < sink_argument",
+                "initial_counter_value": 0,
+                "counter_step": 1,
+                "entry_argument_spill_statement": 12,
+                "entry_counter_init_statement": 16,
+                "store_width_bits": 8,
+                "store_block_address": 4199262,
+                "store_instruction": {
+                  "address": 4199279,
+                  "mnemonic": "mov",
+                  "op_str": "byte ptr [rax + rcx], dl",
+                  "bytes": "881408"
+                },
+                "store_address_vex": "STle(t17) = t21",
+                "store_vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403440,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+                "entry_guard": {
+                  "block_address": 4199232,
+                  "statement_index": 37,
+                  "branch_instruction": {
+                    "address": 4199256,
+                    "mnemonic": "jae",
+                    "op_str": "0x401383",
+                    "bytes": "0f8325000000"
+                  },
+                  "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                  "true_target": 4199262,
+                  "false_target": 4199299
+                },
+                "back_edge_target": 4199248,
+                "back_edge_guard": {
+                  "block_address": 4199248,
+                  "statement_index": 20,
+                  "branch_instruction": {
+                    "address": 4199256,
+                    "mnemonic": "jae",
+                    "op_str": "0x401383",
+                    "bytes": "0f8325000000"
+                  },
+                  "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                  "true_target": 4199262,
+                  "false_target": 4199299
+                },
+                "claim": "for every reached loop iteration, the one-byte object offset is in [0, sink_argument)"
+              },
+              "candidate_assessments": [],
+              "analysis": "CFGFast + VEX stack-slot, unsigned-loop, unit-stride, and byte-store pattern match"
+            },
+            "method": "ELF STT_OBJECT extent + VEX sink-loop argument/data-flow match",
+            "assumptions": [
+              "the ELF STT_OBJECT symbol size describes the allocated object extent",
+              "the recognized VEX loop is the complete write pattern for this sink function",
+              "the System V AMD64 first integer argument is the sink's size_t byte count",
+              "each recognized loop iteration writes exactly one byte at its zero-based index",
+              "this matcher does not prove alias safety or support indirect/dynamic allocations"
+            ],
+            "inferred": true,
+            "supplied": false,
+            "reason": null,
+            "argument_index": 0
+          }
+        }
+      ],
+      "candidate_count": 1,
+      "candidate_search_limit": 12
+    },
+    "verification": {
+      "function": "transfer",
+      "call": "sensitive_sink",
+      "vulnerable": {
+        "status": "POTENTIAL_VIOLATION",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "function": "transfer",
+        "sensitive_call": "sensitive_sink",
+        "argument_width": 64,
+        "capacity": 16,
+        "capacity_provenance": "inferred from ELF object extent correlated with VEX store evidence",
+        "path_constraints": [],
+        "query_smt2": "(set-logic QF_BV)\n(declare-fun vg_length_6_64 () (_ BitVec 64))\n(assert (bvugt vg_length_6_64 (_ bv16 64)))\n(check-sat)",
+        "solver_result": "sat",
+        "solver_version": "5.1.0",
+        "timeout_ms": 5000,
+        "counterexample": "[vg_length_6_64 = 24]",
+        "reason": null,
+        "coverage_note": "only the paths explored to the named call site are considered",
+        "paths_to_call": 1,
+        "exploration_steps": 4,
+        "exploration_complete": true,
+        "capacity_evidence": {
+          "status": "INFERRED",
+          "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+          "binary_format": "ELF64",
+          "architecture": "x86-64",
+          "function": "transfer",
+          "function_address": 4199312,
+          "sensitive_call": "sensitive_sink",
+          "sensitive_call_address": 4199232,
+          "capacity": 16,
+          "evidence_id": "vg-cap-ea0644ff6c56a4c91b1b",
+          "evidence": {
+            "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+            "binary_format": "ELF64",
+            "architecture": "x86-64",
+            "function": {
+              "name": "transfer",
+              "address": 4199312
+            },
+            "sensitive_function": {
+              "name": "sensitive_sink",
+              "address": 4199232
+            },
+            "call_site": {
+              "block_address": 4199312,
+              "instruction_address": 4199328,
+              "instruction": {
+                "address": 4199328,
+                "mnemonic": "call",
+                "op_str": "0x401340",
+                "bytes": "e89bffffff"
+              },
+              "target_function": {
+                "name": "sensitive_sink",
+                "address": 4199232
+              }
+            },
+            "sink_argument": {
+              "index": 0,
+              "abi_register": "rdi",
+              "width_bits": 64,
+              "stack_slot": "rbp-0x8"
+            },
+            "object_symbol": {
+              "name": "bounded_object",
+              "address": 4207648,
+              "size_bytes": 16,
+              "symbol_type": "STT_OBJECT"
+            },
+            "store_evidence": [
+              {
+                "block_address": 4199262,
+                "instruction_address": 4199279,
+                "instruction": {
+                  "address": 4199279,
+                  "mnemonic": "mov",
+                  "op_str": "byte ptr [rax + rcx], dl",
+                  "bytes": "881408"
+                },
+                "store_statement": "STle(t17) = t21",
+                "vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403420,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+                "data_width_bits": 8
+              }
+            ],
+            "data_flow_relationship": {
+              "status": "PROVEN_SUPPORTED_PATTERN",
+              "argument_index": 0,
+              "argument_stack_slot": "rbp-0x8",
+              "counter_stack_slot": "rbp-0x10",
+              "loop_condition": "unsigned counter < sink_argument",
+              "initial_counter_value": 0,
+              "counter_step": 1,
+              "entry_argument_spill_statement": 12,
+              "entry_counter_init_statement": 16,
+              "store_width_bits": 8,
+              "store_block_address": 4199262,
+              "store_instruction": {
+                "address": 4199279,
+                "mnemonic": "mov",
+                "op_str": "byte ptr [rax + rcx], dl",
+                "bytes": "881408"
+              },
+              "store_address_vex": "STle(t17) = t21",
+              "store_vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403420,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+              "entry_guard": {
+                "block_address": 4199232,
+                "statement_index": 37,
+                "branch_instruction": {
+                  "address": 4199256,
+                  "mnemonic": "jae",
+                  "op_str": "0x401383",
+                  "bytes": "0f8325000000"
+                },
+                "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                "true_target": 4199262,
+                "false_target": 4199299
+              },
+              "back_edge_target": 4199248,
+              "back_edge_guard": {
+                "block_address": 4199248,
+                "statement_index": 20,
+                "branch_instruction": {
+                  "address": 4199256,
+                  "mnemonic": "jae",
+                  "op_str": "0x401383",
+                  "bytes": "0f8325000000"
+                },
+                "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                "true_target": 4199262,
+                "false_target": 4199299
+              },
+              "claim": "for every reached loop iteration, the one-byte object offset is in [0, sink_argument)"
+            },
+            "candidate_assessments": [],
+            "analysis": "CFGFast + VEX stack-slot, unsigned-loop, unit-stride, and byte-store pattern match"
+          },
+          "method": "ELF STT_OBJECT extent + VEX sink-loop argument/data-flow match",
+          "assumptions": [
+            "the ELF STT_OBJECT symbol size describes the allocated object extent",
+            "the recognized VEX loop is the complete write pattern for this sink function",
+            "the System V AMD64 first integer argument is the sink's size_t byte count",
+            "each recognized loop iteration writes exactly one byte at its zero-based index",
+            "this matcher does not prove alias safety or support indirect/dynamic allocations"
+          ],
+          "inferred": true,
+          "supplied": false,
+          "reason": null,
+          "argument_index": 0
+        },
+        "capacity_source": "inferred",
+        "analysis_mode": "binary_inference",
+        "path_evidence": [
+          {
+            "evidence_id": "vg-path-4ec4dd4617da03d92c97",
+            "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+            "function": "transfer",
+            "call": "sensitive_sink",
+            "call_site_addresses": [
+              "0x4013a0"
+            ],
+            "argument_index": 0,
+            "argument_register": "rdi",
+            "path_index": 0,
+            "path_block_addresses": [
+              "0x401390",
+              "0x401340"
+            ],
+            "branch_sites": [],
+            "constraints": [],
+            "sink_argument_expression": "vg_length_6_64"
+          }
+        ],
+        "invariant_evidence": {
+          "evidence_id": "vg-inv-26f4fca45ab028925c6c",
+          "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+          "kind": "sensitive_call_argument_within_object_extent",
+          "property": "unsigned_sensitive_call_argument <= inferred_object_extent",
+          "argument_index": 0,
+          "argument_register": "rdi",
+          "program_point": {
+            "function": "transfer",
+            "function_address": 4199312,
+            "sensitive_call": "sensitive_sink",
+            "call_address": null
+          },
+          "evidence_refs": [
+            "vg-cap-ea0644ff6c56a4c91b1b",
+            "vg-path-4ec4dd4617da03d92c97"
+          ],
+          "analysis_method": "angr symbolic execution to call site plus ELF/VEX object extent recovery",
+          "assumptions": [
+            "the ELF STT_OBJECT symbol size describes the allocated object extent",
+            "the recognized VEX loop is the complete write pattern for this sink function",
+            "the System V AMD64 first integer argument is the sink's size_t byte count",
+            "each recognized loop iteration writes exactly one byte at its zero-based index",
+            "this matcher does not prove alias safety or support indirect/dynamic allocations",
+            "the first integer ABI argument is the byte count relevant to this sensitive operation",
+            "the solver result is scoped to explored paths and the recorded finite-width model"
+          ],
+          "inferred": true,
+          "supplied": false
+        }
+      },
+      "patched": {
+        "status": "PROPERTY_HOLDS_WITHIN_MODEL",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "function": "transfer",
+        "sensitive_call": "sensitive_sink",
+        "argument_width": 64,
+        "capacity": 16,
+        "capacity_provenance": "inferred from ELF object extent correlated with VEX store evidence",
+        "path_constraints": [
+          "path_0: (bvule vg_length_10_64 (_ bv16 64))"
+        ],
+        "query_smt2": "(set-logic QF_BV)\n(declare-fun vg_length_10_64 () (_ BitVec 64))\n(assert (and (bvule vg_length_10_64 (_ bv16 64)) (bvugt vg_length_10_64 (_ bv16 64))))\n(check-sat)",
+        "solver_result": "unsat",
+        "solver_version": "5.1.0",
+        "timeout_ms": 5000,
+        "counterexample": null,
+        "reason": "all explored paths to this call satisfy the recorded unsigned bound; this is not a complete memory-safety proof",
+        "coverage_note": "only the paths explored to the named call site are considered",
+        "paths_to_call": 1,
+        "exploration_steps": 5,
+        "exploration_complete": true,
+        "capacity_evidence": {
+          "status": "INFERRED",
+          "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+          "binary_format": "ELF64",
+          "architecture": "x86-64",
+          "function": "transfer",
+          "function_address": 4199312,
+          "sensitive_call": "sensitive_sink",
+          "sensitive_call_address": 4199232,
+          "capacity": 16,
+          "evidence_id": "vg-cap-d29d68df696293c4da8b",
+          "evidence": {
+            "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+            "binary_format": "ELF64",
+            "architecture": "x86-64",
+            "function": {
+              "name": "transfer",
+              "address": 4199312
+            },
+            "sensitive_function": {
+              "name": "sensitive_sink",
+              "address": 4199232
+            },
+            "call_site": {
+              "block_address": 4199347,
+              "instruction_address": 4199351,
+              "instruction": {
+                "address": 4199351,
+                "mnemonic": "call",
+                "op_str": "0x401340",
+                "bytes": "e884ffffff"
+              },
+              "target_function": {
+                "name": "sensitive_sink",
+                "address": 4199232
+              }
+            },
+            "sink_argument": {
+              "index": 0,
+              "abi_register": "rdi",
+              "width_bits": 64,
+              "stack_slot": "rbp-0x8"
+            },
+            "object_symbol": {
+              "name": "bounded_object",
+              "address": 4207680,
+              "size_bytes": 16,
+              "symbol_type": "STT_OBJECT"
+            },
+            "store_evidence": [
+              {
+                "block_address": 4199262,
+                "instruction_address": 4199279,
+                "instruction": {
+                  "address": 4199279,
+                  "mnemonic": "mov",
+                  "op_str": "byte ptr [rax + rcx], dl",
+                  "bytes": "881408"
+                },
+                "store_statement": "STle(t17) = t21",
+                "vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403440,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+                "data_width_bits": 8
+              }
+            ],
+            "data_flow_relationship": {
+              "status": "PROVEN_SUPPORTED_PATTERN",
+              "argument_index": 0,
+              "argument_stack_slot": "rbp-0x8",
+              "counter_stack_slot": "rbp-0x10",
+              "loop_condition": "unsigned counter < sink_argument",
+              "initial_counter_value": 0,
+              "counter_step": 1,
+              "entry_argument_spill_statement": 12,
+              "entry_counter_init_statement": 16,
+              "store_width_bits": 8,
+              "store_block_address": 4199262,
+              "store_instruction": {
+                "address": 4199279,
+                "mnemonic": "mov",
+                "op_str": "byte ptr [rax + rcx], dl",
+                "bytes": "881408"
+              },
+              "store_address_vex": "STle(t17) = t21",
+              "store_vex_block": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I8 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I64 t19:Ity_I64 t20:Ity_I64 t21:Ity_I8 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I64 t26:Ity_I64 t27:Ity_I64 t28:Ity_I64\n\n   00 | ------ IMark(0x40135e, 4, 0) ------\n   01 | t10 = GET:I64(rbp)\n   02 | t9 = Add64(t10,0xfffffffffffffff0)\n   03 | t11 = LDle:I64(t9)\n   04 | ------ IMark(0x401362, 2, 0) ------\n   05 | t12 = 64to8(t11)\n   06 | PUT(dl) = t12\n   07 | PUT(rip) = 0x0000000000401364\n   08 | ------ IMark(0x401364, 4, 0) ------\n   09 | t14 = Add64(t10,0xfffffffffffffff0)\n   10 | t16 = LDle:I64(t14)\n   11 | PUT(rcx) = t16\n   12 | ------ IMark(0x401368, 7, 0) ------\n   13 | PUT(rip) = 0x000000000040136f\n   14 | ------ IMark(0x40136f, 3, 0) ------\n   15 | t17 = Add64(0x0000000000403440,t16)\n   16 | t22 = GET:I64(rdx)\n   17 | t21 = 64to8(t22)\n   18 | STle(t17) = t21\n   19 | PUT(rip) = 0x0000000000401372\n   20 | ------ IMark(0x401372, 4, 0) ------\n   21 | t23 = Add64(t10,0xfffffffffffffff0)\n   22 | t25 = LDle:I64(t23)\n   23 | ------ IMark(0x401376, 4, 0) ------\n   24 | t5 = Add64(t25,0x0000000000000001)\n   25 | PUT(cc_op) = 0x0000000000000004\n   26 | PUT(cc_dep1) = t25\n   27 | PUT(cc_dep2) = 0x0000000000000001\n   28 | PUT(cc_ndep) = 0x0000000000000000\n   29 | PUT(rax) = t5\n   30 | PUT(rip) = 0x000000000040137a\n   31 | ------ IMark(0x40137a, 4, 0) ------\n   32 | t26 = Add64(t10,0xfffffffffffffff0)\n   33 | STle(t26) = t5\n   34 | ------ IMark(0x40137e, 5, 0) ------\n   NEXT: PUT(rip) = 0x0000000000401350; Ijk_Boring\n}",
+              "entry_guard": {
+                "block_address": 4199232,
+                "statement_index": 37,
+                "branch_instruction": {
+                  "address": 4199256,
+                  "mnemonic": "jae",
+                  "op_str": "0x401383",
+                  "bytes": "0f8325000000"
+                },
+                "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('op', 'Iop_Sub64', (('get', 48, 64), ('const', 8, 64))), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                "true_target": 4199262,
+                "false_target": 4199299
+              },
+              "back_edge_target": 4199248,
+              "back_edge_guard": {
+                "block_address": 4199248,
+                "statement_index": 20,
+                "branch_instruction": {
+                  "address": 4199256,
+                  "mnemonic": "jae",
+                  "op_str": "0x401383",
+                  "bytes": "0f8325000000"
+                },
+                "condition": "('op', 'Iop_64to1', (('op', 'Iop_1Uto64', (('op', 'Iop_CmpLT64U', (('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551600, 64))), 'Ity_I64'), ('load', ('op', 'Iop_Add64', (('get', 56, 64), ('const', 18446744073709551608, 64))), 'Ity_I64'))),)),))",
+                "true_target": 4199262,
+                "false_target": 4199299
+              },
+              "claim": "for every reached loop iteration, the one-byte object offset is in [0, sink_argument)"
+            },
+            "candidate_assessments": [],
+            "analysis": "CFGFast + VEX stack-slot, unsigned-loop, unit-stride, and byte-store pattern match"
+          },
+          "method": "ELF STT_OBJECT extent + VEX sink-loop argument/data-flow match",
+          "assumptions": [
+            "the ELF STT_OBJECT symbol size describes the allocated object extent",
+            "the recognized VEX loop is the complete write pattern for this sink function",
+            "the System V AMD64 first integer argument is the sink's size_t byte count",
+            "each recognized loop iteration writes exactly one byte at its zero-based index",
+            "this matcher does not prove alias safety or support indirect/dynamic allocations"
+          ],
+          "inferred": true,
+          "supplied": false,
+          "reason": null,
+          "argument_index": 0
+        },
+        "capacity_source": "inferred",
+        "analysis_mode": "binary_inference",
+        "path_evidence": [
+          {
+            "evidence_id": "vg-path-8c1fa1bdae6d513c23fc",
+            "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+            "function": "transfer",
+            "call": "sensitive_sink",
+            "call_site_addresses": [
+              "0x4013b7"
+            ],
+            "argument_index": 0,
+            "argument_register": "rdi",
+            "path_index": 0,
+            "path_block_addresses": [
+              "0x401390",
+              "0x4013b3",
+              "0x401340"
+            ],
+            "branch_sites": [
+              {
+                "block_address": 4199312,
+                "instructions": [
+                  {
+                    "address": 4199329,
+                    "mnemonic": "jbe",
+                    "op_str": "0x4013b3",
+                    "bytes": "0f860c000000"
+                  }
+                ],
+                "vex": "IRSB {\n   t0:Ity_I64 t1:Ity_I64 t2:Ity_I64 t3:Ity_I64 t4:Ity_I64 t5:Ity_I64 t6:Ity_I64 t7:Ity_I64 t8:Ity_I64 t9:Ity_I64 t10:Ity_I64 t11:Ity_I64 t12:Ity_I64 t13:Ity_I64 t14:Ity_I64 t15:Ity_I64 t16:Ity_I64 t17:Ity_I64 t18:Ity_I1 t19:Ity_I64 t20:Ity_I64 t21:Ity_I64 t22:Ity_I64 t23:Ity_I64 t24:Ity_I64 t25:Ity_I1 t26:Ity_I1\n\n   00 | ------ IMark(0x401390, 1, 0) ------\n   01 | t0 = GET:I64(rbp)\n   02 | t11 = GET:I64(rsp)\n   03 | t10 = Sub64(t11,0x0000000000000008)\n   04 | PUT(rsp) = t10\n   05 | STle(t10) = t0\n   06 | ------ IMark(0x401391, 3, 0) ------\n   07 | PUT(rbp) = t10\n   08 | ------ IMark(0x401394, 4, 0) ------\n   09 | t2 = Sub64(t10,0x0000000000000010)\n   10 | PUT(rsp) = t2\n   11 | PUT(rip) = 0x0000000000401398\n   12 | ------ IMark(0x401398, 4, 0) ------\n   13 | t13 = Add64(t10,0xfffffffffffffff0)\n   14 | t15 = GET:I64(rdi)\n   15 | STle(t13) = t15\n   16 | PUT(rip) = 0x000000000040139c\n   17 | ------ IMark(0x40139c, 5, 0) ------\n   18 | t16 = Add64(t10,0xfffffffffffffff0)\n   19 | t8 = LDle:I64(t16)\n   20 | PUT(cc_op) = 0x0000000000000008\n   21 | PUT(cc_dep1) = t8\n   22 | PUT(cc_dep2) = 0x0000000000000010\n   23 | PUT(cc_ndep) = 0x0000000000000000\n   24 | PUT(rip) = 0x00000000004013a1\n   25 | ------ IMark(0x4013a1, 6, 0) ------\n   26 | t25 = CmpLE64U(t8,0x0000000000000010)\n   27 | t24 = 1Uto64(t25)\n   28 | t23 = t24\n   29 | t26 = 64to1(t23)\n   30 | t18 = t26\n   31 | if (t18) { PUT(rip) = 0x4013b3; Ijk_Boring }\n   NEXT: PUT(rip) = 0x00000000004013a7; Ijk_Boring\n}"
+              }
+            ],
+            "constraints": [
+              "(bvule vg_length_10_64 (_ bv16 64))"
+            ],
+            "sink_argument_expression": "vg_length_10_64"
+          }
+        ],
+        "invariant_evidence": {
+          "evidence_id": "vg-inv-19b2acf790cf07d8dae7",
+          "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+          "kind": "sensitive_call_argument_within_object_extent",
+          "property": "unsigned_sensitive_call_argument <= inferred_object_extent",
+          "argument_index": 0,
+          "argument_register": "rdi",
+          "program_point": {
+            "function": "transfer",
+            "function_address": 4199312,
+            "sensitive_call": "sensitive_sink",
+            "call_address": null
+          },
+          "evidence_refs": [
+            "vg-cap-d29d68df696293c4da8b",
+            "vg-path-8c1fa1bdae6d513c23fc"
+          ],
+          "analysis_method": "angr symbolic execution to call site plus ELF/VEX object extent recovery",
+          "assumptions": [
+            "the ELF STT_OBJECT symbol size describes the allocated object extent",
+            "the recognized VEX loop is the complete write pattern for this sink function",
+            "the System V AMD64 first integer argument is the sink's size_t byte count",
+            "each recognized loop iteration writes exactly one byte at its zero-based index",
+            "this matcher does not prove alias safety or support indirect/dynamic allocations",
+            "the first integer ABI argument is the byte count relevant to this sensitive operation",
+            "the solver result is scoped to explored paths and the recorded finite-width model"
+          ],
+          "inferred": true,
+          "supplied": false
+        }
+      }
+    },
+    "evidence": [
+      {
+        "evidence_id": "artifact-e3f05209e5b2ec258dd3",
+        "kind": "binary_artifact",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "record_ref": "artifacts.vulnerable"
+      },
+      {
+        "evidence_id": "cfg-0b92a0d1ee8374f16420",
+        "kind": "cfg_function",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "function": "sensitive_sink",
+        "address": 4199232,
+        "block_count": 4,
+        "call_count": 0,
+        "record_ref": "artifacts.vulnerable.analysis.functions"
+      },
+      {
+        "evidence_id": "cfg-10cc99fd9107a050e73a",
+        "kind": "cfg_function",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "function": "sub_401385",
+        "address": 4199301,
+        "block_count": 1,
+        "call_count": 0,
+        "record_ref": "artifacts.vulnerable.analysis.functions"
+      },
+      {
+        "evidence_id": "cfg-4975d895019f245c95e1",
+        "kind": "cfg_function",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "function": "transfer",
+        "address": 4199312,
+        "block_count": 2,
+        "call_count": 1,
+        "record_ref": "artifacts.vulnerable.analysis.functions"
+      },
+      {
+        "evidence_id": "artifact-52532efe0def269eeb8f",
+        "kind": "binary_artifact",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "record_ref": "artifacts.patched"
+      },
+      {
+        "evidence_id": "cfg-fa1cd52683c2a641600f",
+        "kind": "cfg_function",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "function": "sensitive_sink",
+        "address": 4199232,
+        "block_count": 4,
+        "call_count": 0,
+        "record_ref": "artifacts.patched.analysis.functions"
+      },
+      {
+        "evidence_id": "cfg-b2a69e0a158b0a91aca3",
+        "kind": "cfg_function",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "function": "sub_401385",
+        "address": 4199301,
+        "block_count": 1,
+        "call_count": 0,
+        "record_ref": "artifacts.patched.analysis.functions"
+      },
+      {
+        "evidence_id": "cfg-b68190ad152d341dde21",
+        "kind": "cfg_function",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "function": "transfer",
+        "address": 4199312,
+        "block_count": 5,
+        "call_count": 1,
+        "record_ref": "artifacts.patched.analysis.functions"
+      },
+      {
+        "evidence_id": "diff-b7255fe2b7469ac2a831",
+        "kind": "function_comparison",
+        "function": "sensitive_sink",
+        "record_ref": "comparison.matches"
+      },
+      {
+        "evidence_id": "diff-39d5cd8a7136d0ac55cf",
+        "kind": "function_comparison",
+        "function": "sub_401385",
+        "record_ref": "comparison.matches"
+      },
+      {
+        "evidence_id": "diff-58196fbaaa3871cef42f",
+        "kind": "function_comparison",
+        "function": "transfer",
+        "record_ref": "comparison.matches"
+      },
+      {
+        "evidence_id": "vg-cap-ea0644ff6c56a4c91b1b",
+        "kind": "extent_inference",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "function": "transfer",
+        "call": "sensitive_sink",
+        "record_ref": "inference.attempts.vulnerable.evidence"
+      },
+      {
+        "evidence_id": "vg-cap-d29d68df696293c4da8b",
+        "kind": "extent_inference",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "function": "transfer",
+        "call": "sensitive_sink",
+        "record_ref": "inference.attempts.patched.evidence"
+      },
+      {
+        "evidence_id": "vg-inv-26f4fca45ab028925c6c",
+        "kind": "invariant",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "record_ref": "verification.vulnerable.invariant_evidence"
+      },
+      {
+        "evidence_id": "vg-path-4ec4dd4617da03d92c97",
+        "kind": "symbolic_path",
+        "binary_sha256": "e3f05209e5b2ec258dd3ba9962724643971492a4ee94cd3e8470712baa0ba233",
+        "record_ref": "verification.vulnerable.path_evidence"
+      },
+      {
+        "evidence_id": "vg-inv-19b2acf790cf07d8dae7",
+        "kind": "invariant",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "record_ref": "verification.patched.invariant_evidence"
+      },
+      {
+        "evidence_id": "vg-path-8c1fa1bdae6d513c23fc",
+        "kind": "symbolic_path",
+        "binary_sha256": "52532efe0def269eeb8f12e8f671be2ec705eed2e5f24c64740c9745850d1b4f",
+        "record_ref": "verification.patched.path_evidence"
+      }
+    ],
+    "abstentions": [],
+    "limitations": [
+      "Function matching uses unique exact symbol names only.",
+      "CFG/call-target deltas do not establish semantic equivalence.",
+      "A solver result is scoped to recovered evidence, explored paths, and the engine's assumptions.",
+      "This profile does not claim support for PE, ARM64, arbitrary ELF inputs, or arbitrary vulnerability classes."
+    ],
+    "intelligence": {
+      "provider": "deterministic_local_fallback",
+      "label": "Local evidence-grounded explanation",
+      "retrieval": [
+        {
+          "source_id": "source-750398dda18314642305",
+          "path": "docs/reproduction.md",
+          "title": "reproduction.md",
+          "sha256": "750398dda18314642305a88aff83fa784d35c978d2f74f01d5160a91e4308deb",
+          "media_type": "text/plain",
+          "character_count": 7352,
+          "score": 8,
+          "excerpt": ". ## Tests ```powershell pytest -q ``` The binary integration test compiles both fixtures, analyzes the compiled ELF objects with angr CFGFast/VEX, compares their symbol-supported function evidence, then queries the path to `sensitive_sink`. The earlier adversarial checkpoint recorded **36 passed**; after the cross-build evaluation tests were added, the latest full suite recorded **38 passed** (see `experiments/experiment_log.md`). If the configured compiler and required angr/Z3 dependencies are unavailable, binary tests may be skipped with the reported missing capability. Unit tests also exercise the typed DSL, bit-vector query construction, result policy, manifest leakage guard, and metrics. ## Controlled experiment ```powershell python scripts/run_fixture_experiment.py ` --work-dir ..\\..\\work\\vulngenome ` --out experiments\\results\\controlled-fixture-next.json ``` The output is raw per"
+        },
+        {
+          "source_id": "source-7d3016b668f10ad792f7",
+          "path": "fixtures/transfer_patched.c",
+          "title": "transfer_patched.c",
+          "sha256": "7d3016b668f10ad792f710603db136f0379e977b975582993a10ed8269258d41",
+          "media_type": "text/plain",
+          "character_count": 589,
+          "score": 7,
+          "excerpt": "ure. Never run on untrusted or oversized input. */ #include <stddef.h> #define BUFFER_CAPACITY ((size_t)16) static volatile unsigned char bounded_object[BUFFER_CAPACITY]; __attribute__((noinline, visibility(\"default\"))) void sensitive_sink(size_t length) { for (size_t index = 0; index < length; ++index) { bounded_object[index] = (unsigned char)index; } } __attribute__((noinline, visibility(\"default\"))) int transfer(size_t length) { if (length > BUFFER_CAPACITY) { return -1; } sensitive_sink(length); return 0; }"
+        },
+        {
+          "source_id": "source-5e90df4d4b4e39db7bad",
+          "path": "fixtures/transfer_vulnerable.c",
+          "title": "transfer_vulnerable.c",
+          "sha256": "5e90df4d4b4e39db7badae6889bf33d85388f79d827585473cc2b05052d3a557",
+          "media_type": "text/plain",
+          "character_count": 528,
+          "score": 7,
+          "excerpt": "ure. Never run on untrusted or oversized input. */ #include <stddef.h> #define BUFFER_CAPACITY ((size_t)16) static volatile unsigned char bounded_object[BUFFER_CAPACITY]; __attribute__((noinline, visibility(\"default\"))) void sensitive_sink(size_t length) { for (size_t index = 0; index < length; ++index) { bounded_object[index] = (unsigned char)index; } } __attribute__((noinline, visibility(\"default\"))) int transfer(size_t length) { sensitive_sink(length); return 0; }"
+        },
+        {
+          "source_id": "source-9e4a3d2c776db1975999",
+          "path": "docs/limitations.md",
+          "title": "limitations.md",
+          "sha256": "9e4a3d2c776db19759997ea956b15441de92b8bec2b6fa50f43edf5d12779d6a",
+          "media_type": "text/plain",
+          "character_count": 4401,
+          "score": 6,
+          "excerpt": "ntability, and one-bit guard properties have typed compilers. The automatic binary call-site verifier checks the actual first sink argument against an inferred extent only after the supported loop relation is recovered. Its `PROPERTY_HOLDS_WITHIN_MODEL` result is not a full memory-safety proof: analysis remains limited to reached caller paths, the supported VEX shape, Linux AMD64 ELF, and the recorded assumptions about ABI argument meaning and complete sink behavior. - There is no LLM, RAG, CVE corpus, BinKit/Juliet integration, baseline execution, ablation, cross-architecture, or cross-implementation experiment. - No real-world CVE sample has been verified or included. No research advantage, accuracy, or statistical improvement is claimed. - The independent adversarial evaluation uses a small set of synthetic fixtures and one Clang/LLD configuration. Its counts validate these cases only"
+        },
+        {
+          "source_id": "source-5d2553fb6885c952d55c",
+          "path": "README.md",
+          "title": "README.md",
+          "sha256": "5d2553fb6885c952d55cecc3d2b2d361ea6373b0a71000521b16ff5a8ceee065",
+          "media_type": "text/plain",
+          "character_count": 4267,
+          "score": 5,
+          "excerpt": "is checkout is a new implementation because the supplied workspace contained no prior repository. Current scope and tested capabilities are recorded in `docs/initial_assessment.md` and `docs/limitations.md`. The controlled C vulnerable/patched pair has been compiled to x86-64 Linux-musl ELF with LLVM Clang/LLD 23.1.4 and analyzed with angr CFG/VEX. Automatic inference requires a binary-derived object extent, a supported object-to-sink write relation, and target-specific call/path evidence before the solver runs. A second VEX path handles one optimized scalar register loop with a nonzero entry check, a first write at `object[0]`, a unit-step index, and an equality exit tied to the sink argument. Other unsupported or ambiguous shapes abstain. See `docs/optimized-vex-inference.md` for the exact proof conditions and limits; this remains a narrow prototype, not a complete memory-safety proof."
+        }
+      ],
+      "explanation": {
+        "summary": "VulnGenome Lite finished with engine status COMPLETED for the supplied binary pair.",
+        "mechanism": "The engine analyzed the recovered call transfer → sensitive_sink using automatic binary-derived extent evidence. Vulnerable status: POTENTIAL_VIOLATION; patched status: PROPERTY_HOLDS_WITHIN_MODEL.",
+        "patch_interpretation": "The comparison records observed CFG and call-target differences only. A difference is not proof that the patch is correct or complete.",
+        "verification_scope": "Solver outputs are scoped to recovered capacity evidence, explored paths, timeout/step limits, and the model assumptions attached to each result.",
+        "limitations": [
+          "Function matching uses unique exact symbol names only.",
+          "CFG/call-target deltas do not establish semantic equivalence.",
+          "A solver result is scoped to recovered evidence, explored paths, and the engine's assumptions.",
+          "This profile does not claim support for PE, ARM64, arbitrary ELF inputs, or arbitrary vulnerability classes."
+        ],
+        "citations": [
+          {
+            "source_ids": [
+              "source-750398dda18314642305",
+              "source-7d3016b668f10ad792f7",
+              "source-5e90df4d4b4e39db7bad",
+              "source-9e4a3d2c776db1975999"
+            ],
+            "evidence_ids": [
+              "artifact-e3f05209e5b2ec258dd3",
+              "cfg-0b92a0d1ee8374f16420",
+              "cfg-10cc99fd9107a050e73a",
+              "cfg-4975d895019f245c95e1",
+              "artifact-52532efe0def269eeb8f",
+              "cfg-fa1cd52683c2a641600f",
+              "cfg-b2a69e0a158b0a91aca3",
+              "cfg-b68190ad152d341dde21"
+            ]
+          }
+        ]
+      },
+      "llm_error": null,
+      "solver_statuses": {
+        "vulnerable": "POTENTIAL_VIOLATION",
+        "patched": "PROPERTY_HOLDS_WITHIN_MODEL"
+      }
+    }
+  }
+}
