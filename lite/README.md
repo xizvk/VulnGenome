@@ -117,6 +117,8 @@ The public evaluator opens the tracked `lite/examples/demo-investigation.json` r
 
 ### Render web service
 
+[Deploy the evaluator to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fxizvk%2FVulnGenome%2Ftree%2Fcodex%2Fsubmission). The Blueprint uses the Free plan and the saved evaluation service.
+
 Use the repository root, the `codex/submission` branch, the Python runtime, and Python 3.12. Set the build command to `python -m pip install -r lite/evaluation-requirements.txt` and the start command to `PYTHONPATH=lite/backend python -m uvicorn app.evaluation:create_app --factory --host 0.0.0.0 --port "$PORT"`. The health check path is `/api/v1/health`.
 
 ### Netlify

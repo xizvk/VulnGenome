@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vulngenome-evaluation
+    runtime: python
+    plan: free
+    branch: codex/submission
+    autoDeployTrigger: 'off'
+    buildCommand: python -m pip install -r lite/evaluation-requirements.txt
+    startCommand: PYTHONPATH=lite/backend python -m uvicorn app.evaluation:create_app --factory --host 0.0.0.0 --port "$PORT"
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.12.16'
