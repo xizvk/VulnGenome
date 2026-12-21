@@ -2,6 +2,7 @@
   'use strict';
 
   const API = '/api/v1';
+  const evaluation = document.body.dataset.evaluation;
   const MAX_BYTES = 32 * 1024 * 1024;
   const VIEWS = {
     dashboard: { title: 'Command center', icon: 'grid' },
@@ -14,6 +15,13 @@
   const STAGE_NAMES = ['Validate', 'Identify', 'Analyze', 'Compare', 'Infer extent', 'Verify', 'Report'];
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
+  if (evaluation) {
+    delete VIEWS.upload;
+    $$('[data-view="upload"], [data-go="upload"]').forEach(button => { button.hidden = true; });
+    $('.demo-banner strong').textContent = 'Saved investigation';
+    $('.demo-banner span').textContent = 'Review the recorded verdict, evidence, and analyst briefing.';
+  }
+  if (evaluation === 'snapshot') $('#ai-ask-form').hidden = true;
   const state = { view: 'dashboard', jobs: [], job: null, evidence: [], intelligenceId: null, intelligence: null, oldestFirst: false, uploading: false, refreshing: false, asking: false };
   let pollTimer, toastTimer, jobRequest, intelligenceRequest, renderKey, intelThreadJob = null, commandIndex = 0;
 
@@ -39,7 +47,31 @@
     toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 5000);
   }
 
+  let snapshot;
+  async function snapshotApi(path, options) {
+    snapshot ??= fetch('/evaluation/data.json').then(response => {
+      if (!response.ok) throw new Error('Saved investigation unavailable');
+      return response.json();
+    }).catch(error => {
+      snapshot = null;
+      throw error;
+    });
+    const { record, answers, yara } = await snapshot;
+    const base = jobPath(record.id);
+    if (path === '/health') return { status: 'ok', evaluation: 'saved' };
+    if (path === '/analyses' && !options.method) return { items: [record] };
+    if (path === base) return record;
+    if (path === `${base}/intelligence`) return record.result.intelligence;
+    if (path === `${base}/intelligence/yara`) return yara;
+    if (path === `${base}/intelligence/ask`) {
+      const answer = answers[JSON.parse(options.body).question];
+      if (answer) return answer;
+    }
+    throw new Error('This action is unavailable for the saved investigation');
+  }
+
   async function api(path, options = {}) {
+    if (evaluation === 'snapshot') return snapshotApi(path, options);
     const timeout = AbortSignal.timeout(options.method === 'POST' ? 60000 : 20000);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     const response = await fetch(API + path, { ...options, signal });
@@ -127,9 +159,9 @@
     $('#refresh').disabled = true;
     const [health, history] = await Promise.allSettled([api('/health'), api('/analyses')]);
     if (health.status === 'fulfilled') {
-      const ready = health.value.status === 'ok' && health.value.angr_available;
+      const ready = health.value.status === 'ok' && (health.value.angr_available || evaluation);
       $('#service-state').classList.toggle('ok', ready);
-      $('#service-state span').textContent = ready ? 'Local engine online' : 'API online · engine unavailable';
+      $('#service-state span').textContent = evaluation ? 'Saved evaluation' : ready ? 'Local engine online' : 'API online · engine unavailable';
     } else {
       $('#service-state').classList.remove('ok');
       $('#service-state span').textContent = 'Local API unavailable';
@@ -425,7 +457,7 @@
     $('#intel-provider').textContent = hosted ? 'HOSTED MODEL · EVIDENCE VALIDATED' : fellBack ? 'LOCAL FALLBACK · MODEL UNAVAILABLE' : 'LOCAL ANALYST';
     $('#intel-provider').className = `pill ${hosted ? 'good' : fellBack ? 'warn' : 'neutral'}`;
     $('#ai-status').className = `ai-status ${hosted ? 'connected' : fellBack ? 'fallback' : ''}`;
-    $('#ai-status-text').textContent = hosted ? `Connected · ${modelLabel(data.model)}` : fellBack ? `${modelLabel(data.model)} offline · local fallback` : 'Local analyst · no model connected';
+    $('#ai-status-text').textContent = evaluation === 'snapshot' ? 'Saved analyst briefing and suggested answers' : hosted ? `Connected · ${modelLabel(data.model)}` : fellBack ? `${modelLabel(data.model)} offline · local fallback` : 'Local analyst · no model connected';
     const explanation = data.explanation || {};
     $('#intel-explanation').innerHTML = [['Executive summary', 'summary'], ['Vulnerability mechanism', 'mechanism'], ['Patch interpretation', 'patch_interpretation'], ['Verification scope', 'verification_scope']].map(([title, key]) => `<h3>${title}</h3><p>${esc(explanation[key] || 'No explanation returned.')}</p>`).join('') + `<h3>Limitations and abstentions</h3><ul>${(explanation.limitations || []).map(item => `<li>${esc(item)}</li>`).join('')}</ul><h3>Evidence citations</h3>${(explanation.citations || []).map(citation => `<p class="report-cite">Sources / ${(citation.source_ids || []).map(esc).join(', ') || '—'}<br>Evidence / ${(citation.evidence_ids || []).map(esc).join(', ') || '—'}</p>`).join('') || '<p>No citations were returned.</p>'}`;
     const sources = data.retrieval || [];
@@ -520,7 +552,8 @@
 
   for (const format of ['json', 'html']) {
     $(`#export-${format}`).addEventListener('click', () => {
-      if (state.job?.result) location.href = `${API}${jobPath(state.job.id)}/report?format=${format}`;
+      if (!state.job?.result) return;
+      location.href = evaluation === 'snapshot' ? `/evaluation/report.${format}` : `${API}${jobPath(state.job.id)}/report?format=${format}`;
     });
   }
 

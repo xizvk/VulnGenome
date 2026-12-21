@@ -1,0 +1,6 @@
+[build]
+  command = "python -m pip install -r lite/evaluation-requirements.txt && PYTHONPATH=lite/backend python -m app.evaluation dist"
+  publish = "dist"
+
+[build.environment]
+  PYTHON_VERSION = "3.12"

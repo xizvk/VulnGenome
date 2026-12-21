@@ -110,3 +110,15 @@ The existing research suite can be run from the repository root:
 ## Deployment note
 
 No Docker executable was available during implementation, so no Dockerfile is included. Local scripts bind only to loopback. The deterministic fallback needs no external service.
+
+## Hosted evaluation
+
+The public evaluator opens the tracked `lite/examples/demo-investigation.json` record. Judges can inspect evidence, use the local analyst, draft a detection rule, and export reports. The evaluator has no artifact upload route. The Netlify build includes prepared answers to the suggested questions.
+
+### Render web service
+
+Use the repository root, the `codex/submission` branch, the Python runtime, and Python 3.12. Set the build command to `python -m pip install -r lite/evaluation-requirements.txt` and the start command to `PYTHONPATH=lite/backend python -m uvicorn app.evaluation:create_app --factory --host 0.0.0.0 --port "$PORT"`. The health check path is `/api/v1/health`.
+
+### Netlify
+
+The root `netlify.toml` builds the saved evaluation from the same repository record. For a manual build run `PYTHONPATH=lite/backend python -m app.evaluation dist` after installing `lite/evaluation-requirements.txt`.

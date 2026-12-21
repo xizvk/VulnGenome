@@ -51,7 +51,7 @@ def build_explanation(analysis: dict[str, Any]) -> dict[str, Any]:
                 "llm_error": type(exc).__name__, "solver_statuses": _solver_statuses(analysis)}
 
 
-def answer_question(analysis: dict[str, Any], question: str) -> dict[str, Any]:
+def answer_question(analysis: dict[str, Any], question: str, *, allow_hosted: bool = True) -> dict[str, Any]:
     """Answer a free-form question about one analysis record, grounded in the same
     evidence and local sources. The solver verdict stays authoritative: the model
     may explain it but never change it. Falls back to a deterministic local answer."""
@@ -61,7 +61,7 @@ def answer_question(analysis: dict[str, Any], question: str) -> dict[str, Any]:
     evidence_ids = {item["evidence_id"] for item in analysis.get("evidence", [])}
     fallback = _fallback_answer(analysis, selected, question)
     statuses = _solver_statuses(analysis)
-    api_key = os.environ.get("OPENAI_API_KEY")
+    api_key = os.environ.get("OPENAI_API_KEY") if allow_hosted else None
     if not api_key:
         return {"provider": "deterministic_local_fallback", "label": "Local evidence-grounded answer",
                 "model": None, "question": question, "retrieval": selected, "answer": fallback,
@@ -88,7 +88,7 @@ _YARA_CAVEAT = ("Draft detection rule built from this record's evidence. Symbol-
                 "unrelated binaries — review it, test against known-good files, and tighten before deployment.")
 
 
-def extract_yara(analysis: dict[str, Any]) -> dict[str, Any]:
+def extract_yara(analysis: dict[str, Any], *, allow_hosted: bool = True) -> dict[str, Any]:
     """Draft a YARA detection rule for the analysed vulnerable binary. The rule is
     assembled by us from recovered evidence only (symbol names + the vulnerable hash);
     a connected model may *select and name* the distinctive strings, but never invents
@@ -98,7 +98,7 @@ def extract_yara(analysis: dict[str, Any]) -> dict[str, Any]:
     verdict = ((analysis.get("verification") or {}).get("vulnerable") or {}).get("status") \
         or analysis.get("analysis_status") or "INCONCLUSIVE"
     fallback = _fallback_yara(analysis, candidates, vuln_sha, verdict)
-    api_key = os.environ.get("OPENAI_API_KEY")
+    api_key = os.environ.get("OPENAI_API_KEY") if allow_hosted else None
     if not api_key:
         return {"provider": "deterministic_local_fallback", "label": "Local evidence-grounded draft rule",
                 "model": None, "rule": fallback["rule"], "chosen": fallback["chosen"],
